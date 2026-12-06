@@ -332,6 +332,7 @@ export interface RackDeviceInventory {
   storage?: string | null;
   network?: string | null;
   raid?: string | null;
+  powerSupply?: string | null;
   maintenance?: RackMaintenanceEntry[];
 }
 

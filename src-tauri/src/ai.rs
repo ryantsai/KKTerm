@@ -3318,6 +3318,7 @@ fn ai_tool_definitions_with_skills(
             "storage":{"type":"string","maxLength":500},
             "network":{"type":"string","maxLength":500},
             "raid":{"type":"string","maxLength":500},
+            "powerSupply":{"type":"string","maxLength":500},
             "maintenance":{"type":"array","maxItems":100,"items":{"type":"object","properties":{
                 "id":{"type":"string","minLength":1,"maxLength":128,"description":"Unique within this device; preserve existing entry ids"},
                 "date":{"type":"string","format":"date","description":"Calendar date YYYY-MM-DD, years 0001 through 9999"},

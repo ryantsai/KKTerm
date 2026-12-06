@@ -91,9 +91,12 @@ rendering and properties; it is not a Connection type.
 
 **Rack Device Properties** — non-secret presentation and operator-authored
 hardware inventory for a Rack Device. Never store credentials or live Session
-state here. CPU, RAM, disks, network adapters, RAID mode, and dated maintenance
-notes are owned by the Rack Device, even when it has no Host binding. A Host
-binding remains a reference; it never duplicates these hardware facts. These
+state here. CPU, RAM, disks, network adapters, RAID mode, power supplies, and
+dated maintenance notes are owned by the Rack Device, even when it has no Host
+binding. A Host binding remains a reference; it never duplicates these hardware
+facts. Specifications are offered for Server, Storage, Generic Device, and
+Connection-bound types; maintenance history is offered for every type except
+the decorative 乖乖 package (saved data stays visible for any type). These
 records are manual documentation, not automatic discovery, monitoring, or
 a maintenance scheduler.
 Server Rack Devices may use a rack or tower form factor; tower is a half-width
@@ -320,7 +323,7 @@ SQLite tables:
   execution resolves from bound Connections.
 - `itops_site_racks` / `itops_site_rack_items` — Site topology and Rack
   Devices. Pure metadata; Connection ids are soft references. Rack Device
-  `metadata_json.inventory` optionally holds five specification strings (at
+  `metadata_json.inventory` optionally holds six specification strings (at
   most 500 characters each) and up to 100 maintenance entries with a
   device-local unique id, an ISO calendar date (`YYYY-MM-DD`, years 0001–9999),
   and 1–2000 characters of work notes. Existing metadata without `inventory`
