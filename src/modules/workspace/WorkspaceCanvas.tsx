@@ -31,6 +31,8 @@ import { invokeCommand } from "../../lib/tauri";
 import { useMacAppStoreBuild } from "../../lib/macAppStoreBuild";
 import { DEFAULT_WORKSPACE_ID, useWorkspaceStore } from "../../store";
 import { activeConnectionForNewTab, workspaceShortcutFromKeyboardEvent } from "./keymap";
+import { dispatchRenameActiveTab, RENAME_ACTIVE_TAB_EVENT, type RenameActiveTabDetail } from "./renameActiveTab";
+import { tabDisplayTitle } from "./terminalTitle";
 import type { WorkspaceTab } from "../../types";
 
 const SftpWorkspace = lazy(() =>
@@ -68,10 +70,6 @@ const FolderCompareView = lazy(() =>
     default: FolderCompareView,
   })),
 );
-
-function tabDisplayTitle(tab: WorkspaceTab) {
-  return tab.displayTitle?.trim() || tab.title;
-}
 
 function tabWorkspaceId(tab: WorkspaceTab) {
   return tab.workspaceId ?? DEFAULT_WORKSPACE_ID;
@@ -140,6 +138,9 @@ export function TabStrip() {
   const renameTab = useWorkspaceStore((state) => state.renameTab);
   const closeTab = useWorkspaceStore((state) => state.closeTab);
   const moveTab = useWorkspaceStore((state) => state.moveTab);
+  const followTerminalTitle = useWorkspaceStore(
+    (state) => state.terminalSettings.followTerminalTitle,
+  );
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const renameInputRef = useRef<HTMLInputElement | null>(null);
   const renameCanceledRef = useRef(false);
@@ -222,8 +223,27 @@ export function TabStrip() {
     renameCanceledRef.current = false;
     activateTab(tab.id);
     setEditingTabId(tab.id);
-    setRenameDraft(tabDisplayTitle(tab));
+    setRenameDraft(tabDisplayTitle(tab, followTerminalTitle));
   }
+
+  const startRenamingTabRef = useRef(startRenamingTab);
+  startRenamingTabRef.current = startRenamingTab;
+  useEffect(() => {
+    // The rename-current-Tab shortcut targets the Tab Strip unless the active
+    // surface is a Child Connection Tab, which the Connection Tree renames.
+    function handleRenameActiveTab(event: Event) {
+      const detail = (event as CustomEvent<RenameActiveTabDetail>).detail;
+      if (!detail || detail.childConnectionId) {
+        return;
+      }
+      const tab = useWorkspaceStore.getState().tabs.find((entry) => entry.id === detail.tabId);
+      if (tab) {
+        startRenamingTabRef.current(tab);
+      }
+    }
+    window.addEventListener(RENAME_ACTIVE_TAB_EVENT, handleRenameActiveTab);
+    return () => window.removeEventListener(RENAME_ACTIVE_TAB_EVENT, handleRenameActiveTab);
+  }, []);
 
   function finishRenamingTab(tabId: string) {
     if (renameCanceledRef.current) {
@@ -291,7 +311,7 @@ export function TabStrip() {
       ) : null}
       <div className="tab-scroll-container" ref={scrollRef}>
         {visibleTabs.map((tab) => {
-          const displayTitle = tabDisplayTitle(tab);
+          const displayTitle = tabDisplayTitle(tab, followTerminalTitle);
           const isRenaming = editingTabId === tab.id;
           return (
             <div
@@ -501,6 +521,9 @@ export function WorkspaceCanvas({
           state.activateTab(nextTab.id);
           break;
         }
+        case "renameTab":
+          dispatchRenameActiveTab(state);
+          break;
         default:
           break;
       }

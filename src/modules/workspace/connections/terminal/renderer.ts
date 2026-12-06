@@ -95,6 +95,8 @@ export interface TerminalRenderer {
   getSelection: () => string;
   onCwdChange: (handler: (cwd: string) => void) => IDisposable;
   onNotification: (handler: (notification: TerminalNotification) => void) => IDisposable;
+  /** Raw OSC 0/2 window title set by the running program. */
+  onTitleChange: (handler: (title: string) => void) => IDisposable;
   onData: (handler: (data: string) => void) => IDisposable;
   getLastCommandOutput: () => string | null;
   getViewportLines: () => string[];
@@ -452,6 +454,10 @@ class XtermTerminalRenderer implements TerminalRenderer, TerminalFontAtlasRefres
         this.notificationListeners.delete(handler);
       },
     };
+  }
+
+  onTitleChange(handler: (title: string) => void) {
+    return this.terminal.onTitleChange(handler);
   }
 
   getLastCommandOutput() {

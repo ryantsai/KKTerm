@@ -29,6 +29,7 @@ export type WorkspaceShortcutActionId =
   | "closeTab"
   | "nextTab"
   | "previousTab"
+  | "renameTab"
   | "copy"
   | "paste"
   | "quickSelect"
@@ -73,6 +74,7 @@ export const WORKSPACE_SHORTCUT_ACTIONS: readonly WorkspaceShortcutAction[] = [
   { id: "closeTab", scope: "workspace", labelKey: "settings.shortcutCloseTab", defaultBinding: "Ctrl+Shift+W" },
   { id: "nextTab", scope: "workspace", labelKey: "settings.shortcutNextTab", defaultBinding: "Ctrl+Tab" },
   { id: "previousTab", scope: "workspace", labelKey: "settings.shortcutPreviousTab", defaultBinding: "Ctrl+Shift+Tab" },
+  { id: "renameTab", scope: "workspace", labelKey: "settings.shortcutRenameTab", defaultBinding: null },
   { id: "copy", scope: "terminal", labelKey: "terminal.copy", defaultBinding: "Ctrl+Shift+C" },
   { id: "paste", scope: "terminal", labelKey: "terminal.paste", defaultBinding: "Ctrl+V" },
   { id: "quickSelect", scope: "terminal", labelKey: "terminal.quickSelect", defaultBinding: "Ctrl+Shift+Space" },

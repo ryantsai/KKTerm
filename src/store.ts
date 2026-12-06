@@ -1206,6 +1206,7 @@ function childConnectionFromOpenPane(
     workspaceId,
     parentConnectionId: parentConnection.id,
     name: pane.toolbarTitle?.trim() || pane.title,
+    customName: terminalPane?.titlePinned || undefined,
     tmuxSessionId: terminalPane?.tmuxSessionId,
     cwd: terminalPane?.cwd.trim() || undefined,
     fontSize: terminalPane?.fontSize,
@@ -1310,6 +1311,13 @@ function inheritedTerminalCwdForConnection(
 
 function isTerminalPane(pane: WorkspacePane): pane is TerminalPane {
   return pane.kind === undefined || pane.kind === "terminal";
+}
+
+function withTitlePinned(pane: WorkspacePane, titlePinned: boolean): WorkspacePane {
+  if (!isTerminalPane(pane) || Boolean(pane.titlePinned) === titlePinned) {
+    return pane;
+  }
+  return { ...pane, titlePinned };
 }
 
 function refreshTerminalPaneConnection(
@@ -1576,6 +1584,8 @@ export interface WorkspaceState {
   setDocumentStatusSlot: (slot: HTMLElement | null) => void;
   activateTab: (tabId: string) => void;
   renameTab: (tabId: string, title: string) => Promise<void>;
+  /** Drop a manual Tab rename so the Tab name follows its Session again. */
+  resetTabTitle: (tabId: string) => void;
   closeTab: (tabId: string) => void;
   moveTab: (tabId: string, targetTabId: string) => void;
   openConnection: (connection: Connection, options?: { allowRdpStartupFullscreen?: boolean }) => void;
@@ -1666,6 +1676,9 @@ export interface WorkspaceState {
   closeChildConnection: (childConnectionId: string) => void;
   maximizeChildConnectionPane: (tabId: string, paneId: string) => void;
   updatePaneCwd: (tabId: string, paneId: string, cwd: string) => void;
+  /** Runtime-only OSC 0/2 title of a terminal Pane; empty clears it. Looked
+   * up by Pane id because Child Connection Tab Panes can move between Tabs. */
+  setPaneTerminalTitle: (paneId: string, title: string) => void;
   setQuickCommandBarVisible: (tabId: string, visible: boolean) => void;
   ensureQuickCommandsLoaded: (connectionId: string | undefined) => void;
   ensureQuickCommandBundlesLoaded: () => void;
@@ -2115,6 +2128,13 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       ),
     }));
   },
+  resetTabTitle: (tabId) => {
+    set((state) => ({
+      tabs: state.tabs.map((tab) =>
+        tab.id === tabId && tab.displayTitle ? { ...tab, displayTitle: null } : tab,
+      ),
+    }));
+  },
   closeAllTabs: () => {
     const closingTabs = get().tabs;
     const urlConnectionIds = closingTabs.flatMap(urlConnectionIdsForTab);
@@ -2424,6 +2444,9 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       (child, index, all) => all.findIndex((entry) => entry.id === child.id) === index,
     );
     const childIds = new Set(uniqueChildren.map((child) => child.id));
+    const pinnedChildIds = new Set(
+      uniqueChildren.filter((child) => child.customName).map((child) => child.id),
+    );
     const groupPaneByChildId = new Map<string, WorkspacePane>();
     const convertedPlainPaneIds = new Set<string>();
     if (existingGroupTab) {
@@ -2511,7 +2534,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         }
         return pane;
       })
-      .filter((pane): pane is WorkspacePane => Boolean(pane));
+      .filter((pane): pane is WorkspacePane => Boolean(pane))
+      .map((pane) => withTitlePinned(pane, pinnedChildIds.has(pane.childConnectionId ?? "")));
     const claimedPaneIds = new Set(namedChildPanes.map((pane) => pane.id));
     // Preserve unnamed in-panorama split Panes only after all named children,
     // including Panes converted from the old top Tab Strip mode, are claimed.
@@ -2671,11 +2695,14 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
                   iconBackgroundColor: nextIconBackgroundColor,
                   iconDataUrl: nextIconDataUrl,
                 };
-          return {
-            ...pane,
-            toolbarTitle: child.name,
-            connection: nextConnection,
-          };
+          return withTitlePinned(
+            {
+              ...pane,
+              toolbarTitle: child.name,
+              connection: nextConnection,
+            },
+            child.customName === true,
+          );
         });
         if (!tabMatches && !panesChanged) {
           return tab;
@@ -3739,6 +3766,28 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         return state;
       }
       return { tabs };
+    });
+  },
+  setPaneTerminalTitle: (paneId, title) => {
+    const nextTitle = title || undefined;
+    set((state) => {
+      // Shell prompts may re-send the same title on every command; keep the
+      // same `tabs` reference when nothing changed so subscribers stay quiet.
+      let changed = false;
+      const tabs = state.tabs.map((tab) => {
+        if (changed || !tab.panes.some((pane) => pane.id === paneId)) {
+          return tab;
+        }
+        const panes = tab.panes.map((pane) => {
+          if (pane.id !== paneId || !isTerminalPane(pane) || pane.terminalTitle === nextTitle) {
+            return pane;
+          }
+          changed = true;
+          return { ...pane, terminalTitle: nextTitle };
+        });
+        return changed ? { ...tab, panes } : tab;
+      });
+      return changed ? { tabs } : state;
     });
   },
   setQuickCommandBarVisible: (tabId, visible) => {

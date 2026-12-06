@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  MAX_TERMINAL_TITLE_LENGTH,
   buildHyperlinkRuleUrl,
   decodeOsc777Notification,
   parseOsc133Sequence,
+  sanitizeTerminalTitle,
 } from "../src/modules/workspace/connections/terminal/oscSequences";
 
 test("OSC 133 prompt/command sequences parse with exit codes", () => {
@@ -46,4 +48,17 @@ test("hyperlink rule URL templates substitute and validate", () => {
   );
   assert.equal(buildHyperlinkRuleUrl("ftp://tracker.example.com/$0", match), null);
   assert.equal(buildHyperlinkRuleUrl("not a url $0", match), null);
+});
+
+test("OSC 0/2 terminal titles are sanitized for Tab names", () => {
+  assert.equal(sanitizeTerminalTitle("  my-task  "), "my-task");
+  assert.equal(sanitizeTerminalTitle("build\tserver\n#5"), "build server #5");
+  assert.equal(sanitizeTerminalTitle("a\u0007b\u009bc"), "a b c");
+  assert.equal(sanitizeTerminalTitle("   "), "");
+  assert.equal(sanitizeTerminalTitle(""), "");
+  const long = "x".repeat(MAX_TERMINAL_TITLE_LENGTH + 40);
+  assert.equal(sanitizeTerminalTitle(long).length, MAX_TERMINAL_TITLE_LENGTH);
+  // The cap counts code points, so emoji and CJK titles are never split mid-character.
+  const emoji = "🚀".repeat(MAX_TERMINAL_TITLE_LENGTH + 1);
+  assert.equal([...sanitizeTerminalTitle(emoji)].length, MAX_TERMINAL_TITLE_LENGTH);
 });

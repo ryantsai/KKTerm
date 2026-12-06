@@ -33,6 +33,8 @@ import { resolveVisibleTerminalBackground } from "../terminalAppearanceDefaults"
 import { GitIcon } from "../../../git/GitIcon";
 import { useGitRepoDetection } from "../../../git/useGitRepoDetection";
 import { createTerminalRenderer, logTerminalFontAtlasState, scheduleTerminalFontAtlasRefresh, type TerminalDimensions, type TerminalRenderer } from "./renderer";
+import { sanitizeTerminalTitle } from "./oscSequences";
+import { followedTerminalTitle } from "../../terminalTitle";
 import { hexColorWithAlpha, resolveTerminalColorScheme, terminalToolbarOpacity, TERMINAL_COLOR_SCHEMES } from "./colorSchemes";
 import { findQuickSelectMatches, labelQuickSelectMatches, quickSelectPointerAction, type LabeledQuickSelectMatch } from "./quickSelect";
 import {
@@ -104,6 +106,7 @@ const TMUX_MARKER_TAIL_LENGTH = Math.max(
   TMUX_SESSION_ATTACHED_MARKER.length,
 ) * 2;
 const MAIN_WINDOW_FOCUS_CHANGED_EVENT = "kkterm://main-window-focus-changed";
+const TERMINAL_TITLE_UPDATE_INTERVAL_MS = 300;
 const terminalInputEncoder = new TextEncoder();
 
 function normalizeFilenamePart(value: string) {
@@ -2076,6 +2079,35 @@ function TerminalPaneView({
         isActiveRef.current && isTerminalWindowFocused() && terminal.hasFocus());
     });
     const cwdDisposable = terminal.onCwdChange((cwd) => updatePaneCwd(tabId, pane.id, cwd));
+    // Programs (shell prompts, editors, AI coding agents) name the terminal
+    // with OSC 0/2, sometimes on every prompt or as a spinner animation.
+    // Throttle (not debounce, which a constant stream would starve) so the
+    // latest sanitized title lands at most once per interval, and read the
+    // toggle at event time like notifications.
+    let pendingTerminalTitle = "";
+    let terminalTitleTimer: number | null = null;
+    const titleChangeDisposable = terminal.onTitleChange((rawTitle) => {
+      if (!useWorkspaceStore.getState().terminalSettings.followTerminalTitle) {
+        return;
+      }
+      pendingTerminalTitle = sanitizeTerminalTitle(rawTitle);
+      if (terminalTitleTimer !== null) {
+        return;
+      }
+      terminalTitleTimer = window.setTimeout(() => {
+        terminalTitleTimer = null;
+        useWorkspaceStore.getState().setPaneTerminalTitle(pane.id, pendingTerminalTitle);
+      }, TERMINAL_TITLE_UPDATE_INTERVAL_MS);
+    });
+    const titleDisposable = {
+      dispose: () => {
+        titleChangeDisposable.dispose();
+        if (terminalTitleTimer !== null) {
+          window.clearTimeout(terminalTitleTimer);
+          terminalTitleTimer = null;
+        }
+      },
+    };
     const notificationDisposable = terminal.onNotification((notification) => {
       // Read the toggle at event time so turning terminal notifications off in
       // Settings silences already-open terminals immediately.
@@ -2227,6 +2259,7 @@ function TerminalPaneView({
       terminal.writeln(t("terminal.desktopRuntimeRequired"));
       return () => {
         cwdDisposable.dispose();
+        titleDisposable.dispose();
         notificationDisposable.dispose();
         bellDisposable.dispose();
         focusDisposable.dispose();
@@ -2741,6 +2774,7 @@ function TerminalPaneView({
       }
       tmuxWheelPendingLinesRef.current = 0;
       cwdDisposable.dispose();
+      titleDisposable.dispose();
       notificationDisposable.dispose();
       bellDisposable.dispose();
       removeOutputListener?.();
@@ -3299,7 +3333,10 @@ function TerminalPaneView({
         : t("terminal.noResults")
     : "";
   const isSshPane = pane.connection?.type === "ssh";
-  const paneToolbarTitle = pane.toolbarTitle ?? (pane.connection ? connectionToolbarTitle(pane.connection) : pane.title);
+  const paneToolbarTitle =
+    followedTerminalTitle(pane, terminalSettings.followTerminalTitle)
+    ?? pane.toolbarTitle
+    ?? (pane.connection ? connectionToolbarTitle(pane.connection) : pane.title);
 
   return (
     <article

@@ -785,6 +785,18 @@ export function TerminalSettings() {
               <small>{t("settings.allowTerminalNotificationsHint")}</small>
             </span>
           </label>
+          <label className="settings-toggle-row">
+            <ToggleSwitch
+              checked={draft.followTerminalTitle}
+              onChange={(checked) =>
+                setDraft((settings) => ({ ...settings, followTerminalTitle: checked }))
+              }
+            />
+            <span>
+              <strong>{t("settings.followTerminalTitle")}</strong>
+              <small>{t("settings.followTerminalTitleHint")}</small>
+            </span>
+          </label>
         </div>
       </fieldset>
 
