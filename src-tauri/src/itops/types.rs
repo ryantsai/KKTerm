@@ -582,6 +582,8 @@ pub struct RackDeviceInventory {
     pub network: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub raid: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub power_supply: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub maintenance: Vec<RackMaintenanceEntry>,
 }

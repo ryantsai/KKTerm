@@ -6612,6 +6612,7 @@
   gap: 12px;
 }
 .rack-maintenance-heading { margin-top: 16px; }
+.rack-maintenance-heading:first-child { margin-top: 0; }
 .rack-maintenance-heading h3 { margin: 0; }
 .rack-maintenance-entry {
   margin-top: 12px;

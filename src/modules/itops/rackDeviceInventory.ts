@@ -1,7 +1,20 @@
-import type { RackDeviceInventory } from "../../types";
+import type { RackDeviceInventory, RackItemKind } from "../../types";
 
-export const HARDWARE_SPEC_FIELDS = ["cpu", "memory", "storage", "network", "raid"] as const;
+export const HARDWARE_SPEC_FIELDS = ["cpu", "memory", "storage", "network", "raid", "powerSupply"] as const;
 export const MAX_MAINTENANCE_ENTRIES = 100;
+
+// Computer-like chassis document their internals; every other real device
+// (UPS, switch, PDU, …) still has a service history. A 乖乖 package is decor.
+const SPEC_KINDS: ReadonlySet<RackItemKind> = new Set(["server", "storage", "connection", "genericDevice"]);
+
+/** Which inventory sections a Rack Device Type offers. Saved data always stays
+ *  visible so it can be reviewed or cleared, whatever the type. */
+export function rackInventorySections(kind: RackItemKind, value: RackDeviceInventory) {
+  return {
+    specs: SPEC_KINDS.has(kind) || HARDWARE_SPEC_FIELDS.some((field) => value[field]?.trim()),
+    maintenance: kind !== "kuaiguai" || Boolean(value.maintenance?.length),
+  };
+}
 
 export function normalizeDeviceInventory(value: RackDeviceInventory): RackDeviceInventory | null {
   const result: RackDeviceInventory = {};

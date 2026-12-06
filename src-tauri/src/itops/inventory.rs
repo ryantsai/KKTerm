@@ -28,6 +28,7 @@ pub fn normalize_metadata(mut metadata: RackItemMetadata) -> RackItemMetadata {
             &mut inventory.storage,
             &mut inventory.network,
             &mut inventory.raid,
+            &mut inventory.power_supply,
         ] {
             trim_string(value);
         }
@@ -134,6 +135,7 @@ pub fn validate_inventory(metadata: &RackItemMetadata) -> Result<(), String> {
         &inventory.storage,
         &inventory.network,
         &inventory.raid,
+        &inventory.power_supply,
     ]
     .into_iter()
     .flatten()
@@ -204,13 +206,14 @@ mod inventory_tests {
         assert!(old.inventory.is_none());
         assert!(validate_inventory(&old).is_ok());
         let metadata = normalize_metadata(serde_json::from_value(serde_json::json!({
-            "inventory": {"cpu": " 2 × Xeon ", "memory": " ", "raid": " RAID 10 ",
+            "inventory": {"cpu": " 2 × Xeon ", "memory": " ", "raid": " RAID 10 ", "powerSupply": " 2 × 750 W ",
                 "maintenance": [{"id": "service-1", "date": " 2024-02-29 ", "notes": " Replaced failed disk "}]}
         })).unwrap());
         assert!(validate_inventory(&metadata).is_ok());
         let inventory = metadata.inventory.unwrap();
         assert_eq!(inventory.cpu.as_deref(), Some("2 × Xeon"));
         assert!(inventory.memory.is_none());
+        assert_eq!(inventory.power_supply.as_deref(), Some("2 × 750 W"));
         assert_eq!(inventory.maintenance[0].date, "2024-02-29");
         assert_eq!(inventory.maintenance[0].notes, "Replaced failed disk");
         assert_eq!(inventory.maintenance[0].id, "service-1");
@@ -225,6 +228,7 @@ mod inventory_tests {
         let entry = json!({"id":"e1", "date":"2024-02-29", "notes":"Replaced RAM"});
         for inventory in [
             json!({"cpu":"x".repeat(501)}),
+            json!({"powerSupply":"x".repeat(501)}),
             json!({"maintenance": vec![entry.clone(); 101]}),
             json!({"maintenance": [entry.clone(), entry.clone()]}),
             json!({"maintenance": [{"id":"", "date":"2024-02-29", "notes":"Work"}]}),

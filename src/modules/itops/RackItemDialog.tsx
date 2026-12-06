@@ -39,7 +39,11 @@ import {
 import { RackDevice } from "./RackDevice";
 import { RackHostBindingDialog } from "./RackHostBindingDialog";
 import { RackInventoryFields } from "./RackInventoryFields";
-import { isDeviceInventoryValid, normalizeDeviceInventory } from "./rackDeviceInventory";
+import {
+  isDeviceInventoryValid,
+  normalizeDeviceInventory,
+  rackInventorySections,
+} from "./rackDeviceInventory";
 import { useItOpsStore } from "./state";
 
 const SHELL_OPTIONS: RackShell[] = ["black", "white", "grey"];
@@ -221,8 +225,22 @@ export function RackItemDialog({
   };
 
   const needsConnection = kind === "connection";
+  const resolvedConnectionId = needsConnection ? connectionId : null;
   const hasConnection = !needsConnection || connectionId.length > 0;
-  const canSave = hasConnection && !busy && heightU >= 1 && startU >= 1 && isDeviceInventoryValid(inventory);
+  const inventorySections = rackInventorySections(kind, inventory);
+  // Editing saves in place and keeps the dialog open, so Save tracks what was
+  // last persisted; the header close button is the single dismiss path.
+  const editSnapshot = JSON.stringify({
+    kind, resolvedConnectionId, label: label.trim(), mountFace, metadata, placedStartU, heightU,
+  });
+  const [savedSnapshot, setSavedSnapshot] = useState(editSnapshot);
+  const canSave =
+    hasConnection &&
+    !busy &&
+    heightU >= 1 &&
+    startU >= 1 &&
+    isDeviceInventoryValid(inventory) &&
+    (!isEdit || editSnapshot !== savedSnapshot);
   // Picker flow: the dialog only configures the device; the rack position
   // comes from the armed placement click afterwards.
   const placementMode = !isEdit && !!onConfigured;
@@ -248,7 +266,6 @@ export function RackItemDialog({
 
   async function handleSave() {
     if (!canSave) return;
-    const resolvedConnectionId = needsConnection ? connectionId : null;
     if (placementMode) {
       onConfigured!({
         kind,
@@ -274,18 +291,25 @@ export function RackItemDialog({
           startU: placedStartU,
           heightU,
         });
-      } else {
-        await placeRackItem(siteId, {
-          rackId: rack.id,
-          connectionId: resolvedConnectionId,
-          kind,
-          label: label.trim(),
-          startU: placedStartU,
-          heightU,
-          mountFace,
-          metadata,
-        });
+        setSavedSnapshot(editSnapshot);
+        setBusy(false);
+        showStatusBarNotice(
+          t("itops.racks.savedNotice", { name: label.trim() || t(`itops.racks.kind.${kind}`) }),
+          { tone: "success" },
+        );
+        return;
       }
+      // A newly placed device closes the dialog; saving again would place a copy.
+      await placeRackItem(siteId, {
+        rackId: rack.id,
+        connectionId: resolvedConnectionId,
+        kind,
+        label: label.trim(),
+        startU: placedStartU,
+        heightU,
+        mountFace,
+        metadata,
+      });
       onClose();
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -321,6 +345,8 @@ export function RackItemDialog({
           </>
         }
         ariaLabel={isEdit ? t("itops.racks.editItemTitle") : t("itops.racks.addItemTitle")}
+        onClose={onClose}
+        closeAriaLabel={t("common.close")}
         footer={
           <Actions
             extraLeft={
@@ -330,7 +356,6 @@ export function RackItemDialog({
                 </Btn>
               ) : undefined
             }
-            cancel={<Btn onClick={onClose}>{t("itops.actions.cancel")}</Btn>}
             primary={
               <Btn kind="primary" onClick={() => void handleSave()} disabled={!canSave}>
                 {isEdit ? t("itops.actions.save") : t("itops.racks.placeAction")}
@@ -446,6 +471,7 @@ export function RackItemDialog({
 
             <Field label={t("itops.racks.labelLabel")}>
               <TextInput
+                autoFocus
                 value={label}
                 placeholder={t("itops.racks.labelPlaceholder")}
                 onChange={(event) => setLabel(event.currentTarget.value)}
@@ -696,9 +722,13 @@ export function RackItemDialog({
 
           </section>
         </div>
-        {kind === "server" || kind === "storage" || kind === "connection" || normalizeDeviceInventory(inventory) ? (
-          <RackInventoryFields value={inventory} onChange={setInventory} disabled={busy} />
-        ) : null}
+        <RackInventoryFields
+          value={inventory}
+          onChange={setInventory}
+          disabled={busy}
+          specs={inventorySections.specs}
+          maintenance={inventorySections.maintenance}
+        />
       </Sheet>
       {editingHostBinding ? (
         <RackHostBindingDialog

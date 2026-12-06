@@ -1695,7 +1695,7 @@ mod tests {
         let metadata: RackItemMetadata = serde_json::from_value(serde_json::json!({
             "hostId": "host-1", "vendor": "PowerEdge R740", "inventory": {
                 "cpu": "2 × Xeon Gold", "memory": "256 GB ECC", "storage": "8 × 2 TB SSD",
-                "network": "2 × 25 GbE", "raid": "RAID 10",
+                "network": "2 × 25 GbE", "raid": "RAID 10", "powerSupply": "2 × 1100 W (1+1)",
                 "maintenance": [{"id":"service-1", "date":"2024-02-29", "notes":"Replaced disk in bay 3"}]
             }
         })).unwrap();
