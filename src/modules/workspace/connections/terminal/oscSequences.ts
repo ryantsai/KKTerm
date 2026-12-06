@@ -7,6 +7,22 @@ export interface TerminalNotification {
   body: string;
 }
 
+/** Longest OSC 0/2 window title kept for Tab and Pane names. */
+export const MAX_TERMINAL_TITLE_LENGTH = 120;
+
+/** Normalize an OSC 0/2 window title from the running program for display as
+ * a Tab or Pane name: control characters are dropped, whitespace runs collapse
+ * to one space, and the result is trimmed and capped. An empty result means the
+ * program cleared its title. */
+export function sanitizeTerminalTitle(title: string): string {
+  const normalized = title
+    // eslint-disable-next-line no-control-regex -- C0/C1 controls are exactly what must be dropped.
+    .replace(/[\u0000-\u001f\u007f-\u009f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return [...normalized].slice(0, MAX_TERMINAL_TITLE_LENGTH).join("").trim();
+}
+
 /** OSC 133 shell-integration sequences: `A` prompt start, `B` command start,
  * `C` command output start, `D[;exitCode]` command finished. */
 export function parseOsc133Sequence(data: string): { kind: "A" | "B" | "C" | "D"; exitCode?: number } | null {

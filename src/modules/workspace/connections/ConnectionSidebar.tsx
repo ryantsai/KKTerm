@@ -67,6 +67,8 @@ import { collectConnectionFolderIds, countConnections, countFolders, filterConne
 import { useTerminalAttentionActive } from "../TerminalAttention";
 import { useConnectionHasNote, useNoteBindings } from "../../notes/noteBindings";
 import { WorkspaceIcon } from "../workspaceIcons";
+import { RENAME_ACTIVE_TAB_EVENT, type RenameActiveTabDetail } from "../renameActiveTab";
+import { followedTerminalTitle } from "../terminalTitle";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Bell, Check, ChevronDown, ChevronRight, CircleDot, Copy, Folder, FolderPlus, KeyRound, LayoutDashboard, List, Maximize2, Minimize2, PanelsTopLeft, PanelRight, Pencil, Pin, PinOff, Play, Plus, Radio, RotateCcw, Save, Search, Settings, SquarePlus, Trash2, X } from "../../../lib/reicon";
 import { listen } from "@tauri-apps/api/event";
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -331,6 +333,7 @@ export function ConnectionSidebar({
   const refreshOpenConnectionMetadata = useWorkspaceStore((state) => state.refreshOpenConnectionMetadata);
   const tabs = useWorkspaceStore((state) => state.tabs);
   const activeTabId = useWorkspaceStore((state) => state.activeTabId);
+  const resetTabTitle = useWorkspaceStore((state) => state.resetTabTitle);
   const activateTab = useWorkspaceStore((state) => state.activateTab);
   const closeChildConnection = useWorkspaceStore((state) => state.closeChildConnection);
   const setFocusedPane = useWorkspaceStore((state) => state.setFocusedPane);
@@ -488,6 +491,20 @@ export function ConnectionSidebar({
       }),
     );
   }, [activeWorkspaceId, showChildTabsInTree, tabs]);
+
+  useEffect(() => {
+    // The rename-current-Tab shortcut renames the focused Child Connection Tab
+    // in place, the same inline editor its double-click opens.
+    function handleRenameActiveTab(event: Event) {
+      const detail = (event as CustomEvent<RenameActiveTabDetail>).detail;
+      if (detail?.childConnectionId) {
+        setInlineChildRenameTarget(detail.childConnectionId);
+      }
+    }
+
+    window.addEventListener(RENAME_ACTIVE_TAB_EVENT, handleRenameActiveTab);
+    return () => window.removeEventListener(RENAME_ACTIVE_TAB_EVENT, handleRenameActiveTab);
+  }, []);
 
   useEffect(() => {
     function handleConnectionTabContextMenu(event: Event) {
@@ -957,7 +974,8 @@ export function ConnectionSidebar({
     if (!trimmedName) {
       return false;
     }
-    updateChildConnection({ ...child, name: trimmedName });
+    // A hand-picked name stays fixed instead of following the terminal title.
+    updateChildConnection({ ...child, name: trimmedName, customName: true });
     return true;
   }
 
@@ -983,6 +1001,16 @@ export function ConnectionSidebar({
           iconSvg: nativeMenuIcons.pencil,
           action: () => setInlineChildRenameTarget(child.id),
         },
+        ...(terminalSettings.followTerminalTitle && child.customName
+          ? [
+              {
+                kind: "item" as const,
+                label: t("connections.useTerminalTitle"),
+                iconSvg: nativeMenuIcons.terminal,
+                action: () => updateChildConnection({ ...child, customName: false }),
+              },
+            ]
+          : []),
         {
           kind: "item",
           label: t("connections.properties"),
@@ -1106,6 +1134,34 @@ export function ConnectionSidebar({
       ],
       t("connections.pinnedToRailStatus", { name: connection.name }),
     );
+  }
+
+  async function handleToggleStartupConnection(connection: Connection) {
+    const opensOnStartup = generalSettings.startupConnectionIds.includes(connection.id);
+    const previousSettings = generalSettings;
+    const nextSettings = {
+      ...previousSettings,
+      startupConnectionIds: opensOnStartup
+        ? previousSettings.startupConnectionIds.filter((connectionId) => connectionId !== connection.id)
+        : [...previousSettings.startupConnectionIds, connection.id],
+    };
+    setGeneralSettings(nextSettings);
+    try {
+      const saved = isTauriRuntime()
+        ? await invokeCommand("update_general_settings", { request: nextSettings })
+        : nextSettings;
+      setGeneralSettings(saved);
+      showStatusBarNotice(
+        t(opensOnStartup ? "connections.removedFromStartupStatus" : "connections.addedToStartupStatus", {
+          name: connection.name,
+        }),
+        { tone: "success" },
+      );
+    } catch (error) {
+      setGeneralSettings(previousSettings);
+      const message = error instanceof Error ? error.message : String(error);
+      showStatusBarNotice(t("connections.startupConnectionsError", { message }), { tone: "error" });
+    }
   }
 
   async function addConnectionToPaneWithChildMode(
@@ -2378,7 +2434,11 @@ export function ConnectionSidebar({
     }
 
     const isPinned = generalSettings.pinnedConnectionIds.includes(menu.connection.id);
+    const opensOnStartup = generalSettings.startupConnectionIds.includes(menu.connection.id);
     const isConnected = (activeSessionCounts[menu.connection.id] ?? 0) > 0;
+    const renamedMenuTab = menu.tabId
+      ? tabs.find((tab) => tab.id === menu.tabId && tab.displayTitle)
+      : undefined;
     const hasOpenTerminalPane =
       (menu.connection.type === "ssh" ||
         menu.connection.type === "telnet" ||
@@ -2396,7 +2456,21 @@ export function ConnectionSidebar({
         iconSvg: isPinned ? nativeMenuIcons.pinOff : nativeMenuIcons.pin,
         action: () => void handleTreeMenuToggleRailPin(menu),
       },
+      {
+        kind: "item",
+        label: t(opensOnStartup ? "connections.removeFromStartup" : "connections.openOnStartup"),
+        iconSvg: opensOnStartup ? nativeMenuIcons.square : nativeMenuIcons.play,
+        action: () => void handleToggleStartupConnection(menu.connection),
+      },
     );
+    if (terminalSettings.followTerminalTitle && renamedMenuTab) {
+      items.push({
+        kind: "item",
+        label: t("connections.useTerminalTitle"),
+        iconSvg: nativeMenuIcons.terminal,
+        action: () => resetTabTitle(renamedMenuTab.id),
+      });
+    }
 
     if (isConnected) {
       items.push({
@@ -3806,7 +3880,9 @@ export function ConnectionSidebar({
           state={childProperties}
           onCancel={() => setChildProperties(null)}
           onSave={(child) => {
-            updateChildConnection(child);
+            updateChildConnection(
+              child.name !== childProperties.child.name ? { ...child, customName: true } : child,
+            );
             setChildProperties(null);
           }}
         />
@@ -6084,6 +6160,9 @@ function ConnectionRowWithChildTabs({
   inlineChildRenameTarget: string | null;
   onStartChildRename: (childConnectionId: string) => void;
 }) {
+  const followTerminalTitle = useWorkspaceStore(
+    (state) => state.terminalSettings.followTerminalTitle,
+  );
   const activeTab = childTabs.find((tab) => tab.id === activeTabId);
   const isActiveParent =
     activeTab?.childConnectionGroupParentId === connection.id
@@ -6138,12 +6217,19 @@ function ConnectionRowWithChildTabs({
           paneId: location?.paneId,
           tab,
         });
+        const pane = location
+          ? location.tab.panes.find((entry) => entry.id === location.paneId) ?? location.tab.panes[0]
+          : undefined;
+        const displayName = child.customName
+          ? child.name
+          : followedTerminalTitle(pane, followTerminalTitle) ?? child.name;
         return (
         <ConnectionChildTabRow
           active={active}
           child={child}
           connection={connection}
           connected={Boolean(location)}
+          displayName={displayName}
           isRenaming={inlineChildRenameTarget === child.id}
           key={child.id}
           onActivate={() => onOpenChildConnection(connection, child)}
@@ -6164,6 +6250,7 @@ function ConnectionChildTabRow({
   child,
   connection,
   connected,
+  displayName,
   isRenaming,
   onActivate,
   onCancelRename,
@@ -6176,6 +6263,8 @@ function ConnectionChildTabRow({
   child: WorkspaceChildConnection;
   connection: Connection;
   connected: boolean;
+  /** Stored name, or the live terminal title while it is being followed. */
+  displayName: string;
   isRenaming: boolean;
   onActivate: () => void;
   onCancelRename: () => void;
@@ -6188,7 +6277,7 @@ function ConnectionChildTabRow({
   const doubleClickOpensConnection = useWorkspaceStore(
     (state) => state.generalSettings.doubleClickOpensConnection,
   );
-  const title = child.name;
+  const title = displayName;
   const clickTimerRef = useRef<number | null>(null);
 
   useEffect(() => {

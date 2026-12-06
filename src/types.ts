@@ -1001,6 +1001,13 @@ export interface TerminalPane {
   childConnectionId?: string;
   title: string;
   toolbarTitle?: string;
+  /** Latest OSC 0/2 window title from the running program. Runtime-only;
+   * shown as the Tab/Pane name when `TerminalSettings.followTerminalTitle`
+   * is on and the name is not pinned. */
+  terminalTitle?: string;
+  /** The Pane's Child Connection Tab was renamed by hand, so its name stays
+   * fixed instead of following the terminal title. */
+  titlePinned?: boolean;
   cwd: string;
   buffer: string;
   connection?: Connection;
@@ -1163,6 +1170,8 @@ export interface GeneralSettings {
   installerDefaultProvider: InstallerDefaultProvider;
   networkMapAnimations: NetworkMapAnimationMode;
   pinnedConnectionIds: string[];
+  /** Connections opened automatically each time KKTerm starts. */
+  startupConnectionIds: string[];
   allowClipboardRead: boolean;
   autoStartWithWindows: boolean;
   minimizeToTray: boolean;
@@ -1375,6 +1384,9 @@ export interface TerminalSettings {
   colorScheme: string;
   enableInlineImages: boolean;
   allowTerminalNotifications: boolean;
+  /** Programs may name terminal Tabs and Panes with OSC 0/2 window titles.
+   * Display-only; never written back to the Connection. */
+  followTerminalTitle: boolean;
   hyperlinkRules: TerminalHyperlinkRule[];
   /** User-owned profiles only. Immutable built-ins are supplied by the app. */
   syntaxHighlightProfiles: TerminalSyntaxHighlightProfile[];
@@ -1826,6 +1838,9 @@ export interface WorkspaceChildConnection {
   workspaceId?: string;
   parentConnectionId: string;
   name: string;
+  /** The user renamed this child by hand; its name no longer follows the
+   * terminal title. */
+  customName?: boolean;
   fileViewPath?: string;
   tmuxSessionId?: string;
   cwd?: string;

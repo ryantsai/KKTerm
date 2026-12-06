@@ -45,6 +45,7 @@ export const defaultGeneralSettings: GeneralSettings = {
   installerDefaultProvider: "winget",
   networkMapAnimations: "onHover",
   pinnedConnectionIds: [],
+  startupConnectionIds: [],
   allowClipboardRead: true,
   autoStartWithWindows: false,
   minimizeToTray: true,
@@ -105,6 +106,7 @@ export const defaultTerminalSettings: TerminalSettings = {
   colorScheme: "kkterm",
   enableInlineImages: true,
   allowTerminalNotifications: true,
+  followTerminalTitle: false,
   hyperlinkRules: [],
   syntaxHighlightProfiles: [],
 };

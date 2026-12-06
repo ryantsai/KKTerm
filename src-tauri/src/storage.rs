@@ -802,6 +802,9 @@ pub struct GeneralSettings {
     network_map_animations: String,
     #[serde(default)]
     pinned_connection_ids: Vec<String>,
+    // Connections the frontend opens once each time KKTerm starts.
+    #[serde(default)]
+    startup_connection_ids: Vec<String>,
     #[serde(default = "default_allow_clipboard_read")]
     allow_clipboard_read: bool,
     #[serde(default)]
@@ -973,6 +976,9 @@ pub struct TerminalSettings {
     enable_inline_images: bool,
     #[serde(default = "default_true")]
     allow_terminal_notifications: bool,
+    // Programs may name terminal Tabs with OSC 0/2 titles (display-only).
+    #[serde(default)]
+    follow_terminal_title: bool,
     #[serde(default)]
     hyperlink_rules: Vec<TerminalHyperlinkRule>,
     #[serde(default)]
@@ -6880,6 +6886,7 @@ fn default_general_settings() -> GeneralSettings {
         installer_default_provider: default_installer_default_provider(),
         network_map_animations: default_network_map_animations(),
         pinned_connection_ids: Vec::new(),
+        startup_connection_ids: Vec::new(),
         allow_clipboard_read: default_allow_clipboard_read(),
         auto_start_with_windows: false,
         minimize_to_tray: false,
@@ -7104,6 +7111,7 @@ fn default_terminal_settings() -> TerminalSettings {
         color_scheme: default_terminal_color_scheme(),
         enable_inline_images: true,
         allow_terminal_notifications: true,
+        follow_terminal_title: false,
         hyperlink_rules: Vec::new(),
         syntax_highlight_profiles: Vec::new(),
     }
@@ -7632,6 +7640,7 @@ fn validate_general_settings(mut settings: GeneralSettings) -> Result<GeneralSet
         }
     }
     settings.pinned_connection_ids = unique_non_empty_strings(settings.pinned_connection_ids);
+    settings.startup_connection_ids = unique_non_empty_strings(settings.startup_connection_ids);
     settings.status_bar_monitor_interval_seconds =
         match settings.status_bar_monitor_interval_seconds {
             5 | 15 | 30 | 60 | 300 => settings.status_bar_monitor_interval_seconds,

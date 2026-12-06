@@ -3687,6 +3687,7 @@ fn general_settings_round_trip_through_settings_table() {
     assert_eq!(defaults.installer_check_interval_seconds, 86_400);
     assert_eq!(defaults.network_map_animations, "onHover");
     assert!(defaults.pinned_connection_ids.is_empty());
+    assert!(defaults.startup_connection_ids.is_empty());
     assert!(defaults.allow_clipboard_read);
     assert!(!defaults.auto_start_with_windows);
     assert!(!defaults.minimize_to_tray);
@@ -3736,6 +3737,11 @@ fn general_settings_round_trip_through_settings_table() {
                 "".to_string(),
                 "connection-b".to_string(),
             ],
+            startup_connection_ids: vec![
+                "connection-wsl".to_string(),
+                " connection-wsl ".to_string(),
+                "".to_string(),
+            ],
             allow_clipboard_read: false,
             auto_start_with_windows: true,
             minimize_to_tray: true,
@@ -3774,6 +3780,10 @@ fn general_settings_round_trip_through_settings_table() {
         updated.pinned_connection_ids,
         vec!["connection-a".to_string(), "connection-b".to_string()]
     );
+    assert_eq!(
+        updated.startup_connection_ids,
+        vec!["connection-wsl".to_string()]
+    );
     assert!(!updated.allow_clipboard_read);
     assert!(updated.auto_start_with_windows);
     assert!(updated.minimize_to_tray);
@@ -3794,6 +3804,10 @@ fn general_settings_round_trip_through_settings_table() {
     assert_eq!(
         reloaded.pinned_connection_ids,
         vec!["connection-a".to_string(), "connection-b".to_string()]
+    );
+    assert_eq!(
+        reloaded.startup_connection_ids,
+        vec!["connection-wsl".to_string()]
     );
     assert!(!reloaded.allow_clipboard_read);
     assert!(reloaded.auto_start_with_windows);
@@ -4138,6 +4152,7 @@ fn database_backup_import_restores_settings_and_connections() {
             installer_default_provider: "chocolatey".to_string(),
             network_map_animations: "always".to_string(),
             pinned_connection_ids: vec!["connection-pinned".to_string()],
+            startup_connection_ids: Vec::new(),
             allow_clipboard_read: true,
             auto_start_with_windows: true,
             minimize_to_tray: true,
@@ -4181,6 +4196,7 @@ fn database_backup_import_restores_settings_and_connections() {
             installer_default_provider: "winget".to_string(),
             network_map_animations: "onHover".to_string(),
             pinned_connection_ids: Vec::new(),
+            startup_connection_ids: Vec::new(),
             allow_clipboard_read: false,
             auto_start_with_windows: false,
             minimize_to_tray: false,
@@ -4633,6 +4649,7 @@ fn terminal_settings_round_trip_through_settings_table() {
     assert!(!defaults.right_click_paste);
     assert!(defaults.offer_saved_passwords);
     assert!(!defaults.auto_record_sessions);
+    assert!(!defaults.follow_terminal_title);
 
     let updated = storage
         .update_terminal_settings(TerminalSettings {
@@ -4658,6 +4675,7 @@ fn terminal_settings_round_trip_through_settings_table() {
             color_scheme: "dracula".to_string(),
             enable_inline_images: true,
             allow_terminal_notifications: true,
+            follow_terminal_title: true,
             hyperlink_rules: vec![TerminalHyperlinkRule {
                 id: "rule-1".to_string(),
                 pattern: r"[A-Z]+-\d+".to_string(),
@@ -4691,6 +4709,7 @@ fn terminal_settings_round_trip_through_settings_table() {
     assert!(updated.right_click_paste);
     assert!(!updated.offer_saved_passwords);
     assert!(updated.auto_record_sessions);
+    assert!(updated.follow_terminal_title);
     assert_eq!(updated.color_scheme, "dracula");
     assert_eq!(updated.hyperlink_rules.len(), 1);
     assert_eq!(updated.syntax_highlight_profiles.len(), 1);

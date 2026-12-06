@@ -19,6 +19,7 @@ import { AppUpdatePrompt } from "./app/AppUpdatePrompt";
 import { PortableOnboardingDialog } from "./app/PortableOnboardingDialog";
 import { StoreLicensePrompt } from "./app/StoreLicensePrompt";
 import { useLaunchPathBridge } from "./app/launchPathBridge";
+import { useStartupConnections } from "./app/startupConnections";
 import { pushSystemFileMenu } from "./app/systemFileMenu";
 import { TitleBar } from "./app/TitleBar";
 import {
@@ -364,6 +365,7 @@ function App() {
     openScreenshots: () => navigateToPage("screenshots"),
     openWorkspace: () => navigateToPage("workspace"),
   });
+  useStartupConnections(generalSettingsReady);
 
   useEffect(() => {
     void pushSystemFileMenu({

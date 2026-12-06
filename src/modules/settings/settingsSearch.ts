@@ -176,7 +176,7 @@ export const SETTINGS_SEARCH_KEYS: Record<SettingsSectionId, readonly string[]> 
     "settings.scrollbackLines", "settings.defaultTransparency",
     "settings.randomDynamicBackgroundOnCreate", "settings.terminalBehavior",
     "settings.confirmMultilinePaste", "settings.autoRecordSessions",
-    "settings.allowTerminalNotifications", "settings.terminalClipboard",
+    "settings.allowTerminalNotifications", "settings.followTerminalTitle", "settings.terminalClipboard",
     "settings.copyOnSelect", "settings.rightClickPaste", "settings.rightClickPasteHint",
     "settings.offerSavedPasswords", "settings.offerSavedPasswordsHint", "settings.allowLocalOsc52Clipboard",
     "settings.terminalIntegrations", "settings.enableInlineImages", "settings.hyperlinkRules",
