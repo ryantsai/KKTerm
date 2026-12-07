@@ -3,6 +3,64 @@
 All notable changes to KKTerm are documented here.
 
 ## Direct Downloads
+* 💻 [Download for Windows (64-bit)](https://github.com/ryantsai/KKTerm/releases/download/v3000.0.30/kkterm-3000.0.30-windows-x64-setup.exe)
+* 💻 [Download for Windows (ARM64)](https://github.com/ryantsai/KKTerm/releases/download/v3000.0.30/kkterm-3000.0.30-windows-arm64-setup.exe)
+* 📦 [Portable for Windows (64-bit)](https://github.com/ryantsai/KKTerm/releases/download/v3000.0.30/kkterm-3000.0.30-windows-x64-portable.zip)
+* 📦 [Portable for Windows (ARM64)](https://github.com/ryantsai/KKTerm/releases/download/v3000.0.30/kkterm-3000.0.30-windows-arm64-portable.zip)
+
+## v3000.0.30
+
+## Highlights
+
+- Follow terminal titles in the workspace and open selected Connections automatically at startup.
+- Extend Rack Device inventory across more device types.
+- Copy screenshot editor RGB values using a shortcut or context menu.
+
+## New
+
+- **Screenshot editor RGB copy** — Copy the cursor color’s RGB value from a new shortcut or context-menu action. ([#817](https://github.com/ryantsai/KKTerm/pull/817), @ryantsai, `6b3bad3`)
+- **Startup Connections** — Mark Connections to open once per launch, in order, within each Connection’s Workspace. ([#821](https://github.com/ryantsai/KKTerm/pull/821), @ryantsai, `fb6afaa`)
+- **Terminal title following** — Optionally use OSC 0/2 terminal titles for Child Connection Tabs, Pane headers, and the Tab Strip label. Manual renames remain pinned until following is resumed. A new shortcut also starts inline renaming for the current Tab. ([#821](https://github.com/ryantsai/KKTerm/pull/821), @ryantsai, `fb6afaa`)
+
+## Improved
+
+- **Rack Device inventory** — Add power-supply specifications for Server, Storage, Generic Device, and Connection-bound devices, plus maintenance history for supported device types. Rack Device edits now save in place with a Status Bar confirmation, while the dialog stays open for the next change. ([#822](https://github.com/ryantsai/KKTerm/pull/822), @ryantsai, `af1b9dd`)
+- Terminal titles are sanitized, capped at 120 characters, and throttled to avoid animated titles causing flicker or starvation. The terminal may be chatty, but it now knows when to pause.
+
+## Internal
+
+- Restore `sysinfo 0.39` and `zbus 5` dependencies for macOS and Linux release builds after the v3000.0.29 build issue. (`b3853fb`)
+
+[Full Changelog](https://github.com/ryantsai/KKTerm/compare/v3000.0.29...v3000.0.30)
+
+---
+
+# KKTerm v3000.0.30（繁體中文・台灣）
+
+## 亮點
+
+- 在工作區中跟隨終端機標題，並在啟動時自動開啟指定的 Connection。
+- 將 Rack Device 庫存擴充至更多裝置類型。
+- 可透過快速鍵或內容選單複製螢幕截圖編輯器中的 RGB 值。
+
+## 新功能
+
+- **螢幕截圖編輯器 RGB 複製** — 透過新的快速鍵或內容選單動作，複製游標所在顏色的 RGB 值。([#817](https://github.com/ryantsai/KKTerm/pull/817)、@ryantsai、`6b3bad3`)
+- **啟動時開啟 Connections** — 將 Connections 設為每次啟動時依序開啟，並在各自的 Connection Workspace 中建立。([#821](https://github.com/ryantsai/KKTerm/pull/821)、@ryantsai、`fb6afaa`)
+- **跟隨終端機標題** — 可選擇使用 OSC 0/2 終端機標題作為 Child Connection Tab、Pane 標題與 Tab Strip 標籤。手動重新命名會固定名稱，直到恢復跟隨；新增的快速鍵也能開始重新命名目前的 Tab。([#821](https://github.com/ryantsai/KKTerm/pull/821)、@ryantsai、`fb6afaa`)
+
+## 改進
+
+- **Rack Device 庫存** — 為 Server、Storage、Generic Device 與 Connection-bound device 新增電源供應器規格，並為支援的裝置類型提供維護歷程。Rack Device 編輯現在會就地儲存並在 Status Bar 顯示確認訊息，同時保持對話框開啟，方便繼續修改。([#822](https://github.com/ryantsai/KKTerm/pull/822)、@ryantsai、`af1b9dd`)
+- 終端機標題現在會清理控制字元、限制為 120 個字元，並限制更新頻率，避免動畫標題造成閃爍或資源阻塞。終端機可以很健談，但現在知道什麼時候該暫停。
+
+## 內部
+
+- 為 macOS 與 Linux 發行版本建置恢復使用 `sysinfo 0.39` 與 `zbus 5`，以處理 v3000.0.29 的建置問題。(`b3853fb`)
+
+[完整變更記錄](https://github.com/ryantsai/KKTerm/compare/v3000.0.29...v3000.0.30)
+
+## Direct Downloads
 * 💻 [Download for Windows (64-bit)](https://github.com/ryantsai/KKTerm/releases/download/v3000.0.29/kkterm-3000.0.29-windows-x64-setup.exe)
 * 💻 [Download for Windows (ARM64)](https://github.com/ryantsai/KKTerm/releases/download/v3000.0.29/kkterm-3000.0.29-windows-arm64-setup.exe)
 * 📦 [Portable for Windows (64-bit)](https://github.com/ryantsai/KKTerm/releases/download/v3000.0.29/kkterm-3000.0.29-windows-x64-portable.zip)
