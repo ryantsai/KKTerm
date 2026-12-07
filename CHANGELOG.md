@@ -3,6 +3,72 @@
 All notable changes to KKTerm are documented here.
 
 ## Direct Downloads
+* 💻 [Download for Windows (64-bit)](https://github.com/ryantsai/KKTerm/releases/download/v3000.0.31/kkterm-3000.0.31-windows-x64-setup.exe)
+* 💻 [Download for Windows (ARM64)](https://github.com/ryantsai/KKTerm/releases/download/v3000.0.31/kkterm-3000.0.31-windows-arm64-setup.exe)
+* 📦 [Portable for Windows (64-bit)](https://github.com/ryantsai/KKTerm/releases/download/v3000.0.31/kkterm-3000.0.31-windows-x64-portable.zip)
+* 📦 [Portable for Windows (ARM64)](https://github.com/ryantsai/KKTerm/releases/download/v3000.0.31/kkterm-3000.0.31-windows-arm64-portable.zip)
+
+## v3000.0.31
+
+## Highlights
+
+- The screenshot editor now remembers your last-used tool, so Pencil users no longer need to reselect it every time.
+- IT Ops rack inventory gains Cable Management devices and half-width Firewalls for more flexible rack layouts.
+- OpenCode Go chat requests work again with the required session handling and endpoint updates.
+
+## New
+
+- Added the passive **Cable Management** rack device type, including Rack View picker support and Assistant/MCP schema support. [PR #824](https://github.com/ryantsai/KKTerm/pull/824) by [@ryantsai](https://github.com/ryantsai)  
+  Rack rows can now breathe a little easier.
+- Firewalls can use shared half- or quarter-width placement, allowing small desktop units such as a FortiGate 60F to share a rack U row. [PR #824](https://github.com/ryantsai/KKTerm/pull/824) by [@ryantsai](https://github.com/ryantsai)
+- Refreshed curated AI model catalogs for December 2026, including new GPT, Claude, Gemini, Grok, GLM, and Kimi models, updated provider defaults, current Ollama Cloud and NVIDIA listings, context limits, and image-input support. Retired and deprecated model IDs were removed or redirected; saved model selections are not rewritten.
+
+## Improved
+
+- Screenshot editor tool selection is persisted and restored on the next launch, falling back to Arrow when no valid selection is stored. [PR #823](https://github.com/ryantsai/KKTerm/pull/823) by [@ryantsai](https://github.com/ryantsai)
+- Main-window minimize and restore now use the native window path consistently across screenshot editor requests, the tray, and single-instance relaunches.
+
+## Fixed
+
+- Fixed OpenCode Go chat failures caused by missing session IDs. KKTerm now sends the Assistant conversation ID as the session ID, supplies a per-run ID for other callers, identifies itself as `KKTerm/<version>`, and uses the updated endpoint.
+- Existing saved OpenCode Go settings using the old `zen/go/v1` default are rewritten to the current endpoint. The provider is labeled **OpenCode Go** and its model catalog is refreshed.
+
+## Internal
+
+- Updated Node to 24.23.0, pnpm to 12.26.0, and npm/Rust dependencies to the latest supported versions, with compatibility holds retained where required.
+
+---
+
+# KKTerm v3000.0.31（繁體中文／台灣）
+
+## Highlights
+
+- 截圖編輯器現在會記住上次使用的工具，使用鉛筆的使用者不必每次重新選擇。
+- IT Ops 機架庫存新增纜線管理設備與半寬防火牆，讓機架配置更有彈性。
+- OpenCode Go 聊天請求已修正必要的 Session 處理與端點更新，聊天功能恢復正常。
+
+## New
+
+- 新增被動式 **Cable Management（纜線管理）** 機架設備類型，支援 Rack View 選擇器以及 Assistant/MCP Schema。[PR #824](https://github.com/ryantsai/KKTerm/pull/824)，作者：[ @ryantsai](https://github.com/ryantsai)  
+  現在機架列也能稍微喘口氣了。
+- 防火牆可使用共用的半寬或四分之一寬配置，讓 FortiGate 60F 等小型桌上型設備可以共用同一個機架 U 列。[PR #824](https://github.com/ryantsai/KKTerm/pull/824)，作者：[ @ryantsai](https://github.com/ryantsai)
+- 更新 2026 年 12 月的精選 AI 模型目錄，包含新的 GPT、Claude、Gemini、Grok、GLM 與 Kimi 模型、更新的供應商預設值、最新的 Ollama Cloud 與 NVIDIA 清單、內容長度限制及圖片輸入支援。移除或重新導向已退役及已棄用的模型 ID；不會改寫已儲存的模型選擇。
+
+## Improved
+
+- 截圖編輯器會保存工具選擇，並在下次開啟時還原；若沒有有效的選擇，則回復使用 Arrow。[PR #823](https://github.com/ryantsai/KKTerm/pull/823)，作者：[ @ryantsai](https://github.com/ryantsai)
+- 主視窗的最小化與還原現在會在截圖編輯器請求、系統匣及單一執行個體重新啟動流程中一致使用原生視窗路徑。
+
+## Fixed
+
+- 修正 OpenCode Go 因缺少 Session ID 而導致聊天失敗的問題。KKTerm 現在會將 Assistant 的對話 ID 作為 Session ID，其他呼叫則使用每次執行專用的 ID，並傳送 `KKTerm/<version>` User-Agent 及使用更新後的端點。
+- 使用舊版 `zen/go/v1` 預設值的既有 OpenCode Go 設定會改寫為目前端點。供應商名稱更新為 **OpenCode Go**，模型目錄也同步更新。
+
+## Internal
+
+- Node 更新至 24.23.0、pnpm 更新至 12.26.0，npm/Rust 相依套件更新至最新支援版本；必要的相容性保留仍維持不變。
+
+## Direct Downloads
 * 💻 [Download for Windows (64-bit)](https://github.com/ryantsai/KKTerm/releases/download/v3000.0.30/kkterm-3000.0.30-windows-x64-setup.exe)
 * 💻 [Download for Windows (ARM64)](https://github.com/ryantsai/KKTerm/releases/download/v3000.0.30/kkterm-3000.0.30-windows-arm64-setup.exe)
 * 📦 [Portable for Windows (64-bit)](https://github.com/ryantsai/KKTerm/releases/download/v3000.0.30/kkterm-3000.0.30-windows-x64-portable.zip)
