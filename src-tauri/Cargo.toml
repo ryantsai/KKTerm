@@ -77,7 +77,7 @@ time = { version = "0.3", features = ["formatting", "macros", "local-offset", "p
 zip = "9"
 # IPAM .xlsx import only. Optional date/picture features stay disabled; the
 # crate shares KKTerm's existing zip 9 / quick-xml 0.42 / encoding_rs tree.
-calamine = { version = "0.38", default-features = false }
+calamine = { version = "0.40", default-features = false }
 futures = "0.3"
 rayon = "1.12"
 filedescriptor = "0.8.3"
@@ -93,11 +93,11 @@ winrm-rs = { version = "2.1.0", default-features = false }
 # AST-based validation of AI-authored script widget source. oxc is ~3x faster
 # than swc on the parse-only path and ships a stable visitor API for
 # IdentifierReference walks. Used by validate_script_body_json_detailed.
-oxc_allocator = "0.160"
-oxc_parser = "0.160"
-oxc_span = "0.160"
-oxc_ast = "0.160"
-oxc_ast_visit = "0.160"
+oxc_allocator = "0.162"
+oxc_parser = "0.162"
+oxc_span = "0.162"
+oxc_ast = "0.162"
+oxc_ast_visit = "0.162"
 tauri-plugin-single-instance = "2"
 tauri-plugin-drag = "2.1.1"
 arboard = { version = "3.7.0", default-features = false, features = ["image-data", "wayland-data-control"] }
@@ -105,7 +105,7 @@ arboard = { version = "3.7.0", default-features = false, features = ["image-data
 # Network admin tools - AV-friendly choices.
 # MVP scope: DNS, ping, port scan/check, WoL, interfaces, WHOIS. SNMP + traceroute deferred.
 hickory-resolver = "0.26"
-if-addrs = "0.15"
+if-addrs = "0.16"
 tokio-util = { version = "0.7", features = ["rt"] }
 oxipng = { version = "10.2.1", default-features = false, features = ["parallel", "zopfli"] }
 object_store = { version = "0.14.2", default-features = false, features = ["aws", "azure"] }
