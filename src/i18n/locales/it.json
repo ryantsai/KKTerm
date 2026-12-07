@@ -1913,6 +1913,7 @@
         "switch": "Switch",
         "pdu": "PDU",
         "patchPanel": "Pannello di permutazione",
+        "cableManagement": "Gestione cavi",
         "blank": "Vuoto",
         "label": "Etichetta",
         "server": "Server",

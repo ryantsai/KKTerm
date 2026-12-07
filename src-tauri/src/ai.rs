@@ -3330,7 +3330,7 @@ fn ai_tool_definitions_with_skills(
             "Place one Rack Device into a Rack. Call itops_list_racks first. mountFace is front or rear and defaults to front; when the user asks for the back, backside, or rear of a Rack, set mountFace to \"rear\" explicitly. Rack floor-plan facing is unrelated to mounting face, and overlap validation is independent per face. For an in-cabinet device, startU is its lowest occupied U (1 = bottom) and startU..startU+heightU-1 must fit without overlap on that face. To place a standing Kuai Kuai package on the rack top, use kind \"kuaiguai\", startU = rack.heightU + 1, heightU 4, and metadata.kuaiguaiStyle \"full\"; a laid-down package uses heightU 1 and \"laidDown\". metadata.expiry is an ISO date (YYYY-MM-DD). Only one Kuai Kuai may occupy a rack top regardless of face. kind \"connection\" requires connectionId; other kinds are passive inventory/visual devices. Metadata never contains secrets.",
             json!({"type":"object","properties":{
                 "rackId":{"type":"string"},
-                "kind":{"type":"string","enum":["connection","server","storage","switch","router","firewall","pdu","ups","kvm","patchPanel","genericDevice","kuaiguai"]},
+                "kind":{"type":"string","enum":["connection","server","storage","switch","router","firewall","pdu","ups","kvm","patchPanel","cableManagement","genericDevice","kuaiguai"]},
                 "label":{"type":"string"},
                 "startU":{"type":"integer","minimum":1},
                 "heightU":{"type":"integer","minimum":1},
@@ -3350,7 +3350,7 @@ fn ai_tool_definitions_with_skills(
             "Update one Rack Device's kind, label, mounting face, Connection binding, or metadata by id (position changes go through itops_move_rack_item). mountFace is front or rear; omit it to retain the current face. kind includes \"kuaiguai\"; its metadata may include expiry (YYYY-MM-DD), kuaiguaiStyle (\"full\"|\"laidDown\"), kuaiguaiSize, and rotation. Submit full new values: omitted metadata clears previously stored metadata, so read the device from itops_list_racks first and resend the fields you want to keep.",
             json!({"type":"object","properties":{
                 "id":{"type":"string"},
-                "kind":{"type":"string","enum":["connection","server","storage","switch","router","firewall","pdu","ups","kvm","patchPanel","genericDevice","kuaiguai"]},
+                "kind":{"type":"string","enum":["connection","server","storage","switch","router","firewall","pdu","ups","kvm","patchPanel","cableManagement","genericDevice","kuaiguai"]},
                 "label":{"type":"string"},
                 "connectionId":{"type":"string"},
                 "mountFace":{"type":"string","enum":["front","rear"]},

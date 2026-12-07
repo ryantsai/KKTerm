@@ -1913,6 +1913,7 @@
         "switch": "交換器",
         "pdu": "PDU",
         "patchPanel": "配線盤",
+        "cableManagement": "理線架",
         "blank": "空白",
         "label": "標籤",
         "server": "伺服器",

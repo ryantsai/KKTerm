@@ -285,6 +285,7 @@ export type RackItemKind =
   | "switch"
   | "pdu"
   | "patchPanel"
+  | "cableManagement"
   // Legacy persisted kinds: retained only so older Site data still loads.
   | "blank"
   | "label"

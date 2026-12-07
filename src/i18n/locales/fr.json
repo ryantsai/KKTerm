@@ -1913,6 +1913,7 @@
         "switch": "Commutateur",
         "pdu": "PDU",
         "patchPanel": "Panneau de brassage",
+        "cableManagement": "Gestion des câbles",
         "blank": "Vide",
         "label": "Étiquette",
         "server": "Serveur",
