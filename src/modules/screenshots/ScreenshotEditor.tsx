@@ -57,8 +57,8 @@ import { workspaceShortcutFromKeyboardEvent } from "../workspace/keymap";
 import { formatScreenshotBytes } from "./LibraryView";
 import { cropImagePlacement, cursorImagePoint, fitImageDimensions } from "./editorSizing";
 import { sourcePixelColor, type PixelColor } from "./editorPixel";
+import { readLastEditorTool, writeLastEditorTool, type EditorTool } from "./editorTool";
 
-type EditorTool = "pan" | "select" | "pencil" | "arrow" | "rectangle" | "ellipse" | "text" | "mosaic" | "crop";
 type ShapeKind = "arrow" | "rectangle" | "ellipse";
 type Point = { x: number; y: number };
 type Rect = { x: number; y: number; width: number; height: number };
@@ -740,7 +740,7 @@ export function ScreenshotEditor({
   const onErrorRef = useRef(onError);
   onDraftChangedRef.current = onDraftChanged;
   onErrorRef.current = onError;
-  const [tool, setTool] = useState<EditorTool>("arrow");
+  const [tool, setTool] = useState<EditorTool>(readLastEditorTool);
   const [swatches] = useState(annotationSwatches);
   const [color, setColor] = useState(swatches[0].value);
   const [stroke, setStroke] = useState<number>(STROKE_OPTIONS[1].width);
@@ -2373,6 +2373,7 @@ export function ScreenshotEditor({
                       commitTextDraft();
                     }
                     setTool(item.id);
+                    writeLastEditorTool(item.id);
                     if (item.id !== "select") {
                       setSelectedId(null);
                     }
