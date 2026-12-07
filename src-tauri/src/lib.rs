@@ -296,6 +296,19 @@ fn focus_main_window(app: tauri::AppHandle) {
 }
 
 #[tauri::command]
+fn minimize_main_window(app: tauri::AppHandle) -> Result<(), String> {
+    let Some(window) = app.get_webview_window(window_state::MAIN_WINDOW_LABEL) else {
+        return Ok(());
+    };
+    window_state::minimize_window(&window.as_ref().window())
+}
+
+#[tauri::command]
+fn restore_main_window(app: tauri::AppHandle) {
+    app_tray::restore_main_window(&app);
+}
+
+#[tauri::command]
 fn get_custom_fonts_folder(app: tauri::AppHandle) -> Result<String, String> {
     let folder = custom_fonts_folder(&app)?;
     fs::create_dir_all(&folder).map_err(|error| {
@@ -4664,21 +4677,8 @@ fn configure_single_instance<R: tauri::Runtime>(builder: tauri::Builder<R>) -> t
     builder.plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
         app.state::<launch_paths::LaunchPathState>()
             .enqueue_cli_invocation(app, &args, Path::new(&cwd));
-        restore_main_window(app);
+        app_tray::restore_main_window(app);
     }))
-}
-
-fn restore_main_window<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
-    if let Some(main_webview) = app.get_webview_window(window_state::MAIN_WINDOW_LABEL) {
-        let main_window = main_webview.as_ref().window();
-        if main_window.is_minimized().unwrap_or(false) {
-            let _ = main_window.unminimize();
-        }
-
-        let _ = main_window.show();
-        let _ = window_state::recover_if_offscreen(&main_window);
-        let _ = main_window.set_focus();
-    }
 }
 
 #[tauri::command]
@@ -4941,7 +4941,7 @@ pub fn run() {
                     |app, args, cwd| {
                         app.state::<launch_paths::LaunchPathState>()
                             .enqueue_cli_invocation(app, &args, &cwd);
-                        restore_main_window(app);
+                        app_tray::restore_main_window(app);
                     },
                 );
                 app.manage(portable_instance);
@@ -4959,9 +4959,10 @@ pub fn run() {
                 if let Some(main_webview) = app.get_webview_window(window_state::MAIN_WINDOW_LABEL)
                 {
                     let main_window = main_webview.as_ref().window();
-                    let _ = main_window.minimize();
                     if general_settings.minimize_to_tray() {
                         let _ = main_window.hide();
+                    } else {
+                        let _ = window_state::minimize_window(&main_window);
                     }
                 }
             }
@@ -5111,6 +5112,10 @@ pub fn run() {
                                     eprintln!("failed to persist main window state: {error}");
                                 }
                             }
+                        } else if let Some(tooltip_state) =
+                            window.try_state::<native_tooltip::SharedNativeTooltipState>()
+                        {
+                            native_tooltip::hide_state(&tooltip_state);
                         }
                         app_tray::hide_minimized_window_if_enabled(window);
                         if let Some(power) = window.try_state::<power::DontSleepManager>() {
@@ -5125,6 +5130,11 @@ pub fn run() {
                         debug_heartbeat::record_window_event(format!("focused:{focused}"));
                         let _ = window.emit("kkterm://main-window-focus-changed", *focused);
                         if !focused {
+                            if let Some(tooltip_state) =
+                                window.try_state::<native_tooltip::SharedNativeTooltipState>()
+                            {
+                                native_tooltip::hide_state(&tooltip_state);
+                            }
                             app_tray::hide_minimized_window_if_enabled(window);
                         }
                         if let Some(power) = window.try_state::<power::DontSleepManager>() {
@@ -5168,6 +5178,8 @@ pub fn run() {
             ui_debug_log,
             url_connection_debug_log,
             focus_main_window,
+            minimize_main_window,
+            restore_main_window,
             show_native_tooltip,
             hide_native_tooltip,
             remote_fullscreen::list_display_monitors,
@@ -5769,7 +5781,7 @@ pub fn run() {
             if let tauri::RunEvent::Opened { urls } = &event {
                 app.state::<launch_paths::LaunchPathState>()
                     .enqueue_opened_urls(app, urls);
-                restore_main_window(app);
+                app_tray::restore_main_window(app);
             }
 
             if matches!(event, tauri::RunEvent::Exit) {

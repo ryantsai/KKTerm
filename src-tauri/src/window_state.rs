@@ -6,10 +6,10 @@ use tauri::{PhysicalSize, Runtime, Size, Window};
 
 #[cfg(target_os = "windows")]
 use windows::Win32::{
-    Foundation::{HWND, RECT},
+    Foundation::{HWND, LPARAM, RECT, WPARAM},
     UI::WindowsAndMessaging::{
-        GetSystemMetrics, GetWindowRect, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN,
-        SM_YVIRTUALSCREEN,
+        GetSystemMetrics, GetWindowRect, IsIconic, PostMessageW, SC_MINIMIZE, SM_CXVIRTUALSCREEN,
+        SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, WM_SYSCOMMAND,
     },
 };
 
@@ -238,6 +238,37 @@ pub(crate) fn recovery_bounds_for_offscreen_window(
     }
 }
 
+pub(crate) fn minimize_window<R: Runtime>(window: &Window<R>) -> Result<(), String> {
+    minimize_window_impl(window)
+}
+
+#[cfg(target_os = "windows")]
+fn minimize_window_impl<R: Runtime>(window: &Window<R>) -> Result<(), String> {
+    let handle = window.hwnd().map_err(|error| error.to_string())?;
+    // Route programmatic minimizes through native WM_SYSCOMMAND(SC_MINIMIZE)
+    // instead of tao's `Window::set_minimized(true)`. In tao 0.37.3,
+    // `WindowFlags::apply_diff` calls `ShowWindow(SW_MINIMIZE)` and then
+    // unconditionally calls `ShowWindow(SW_SHOW)` because `VISIBLE` remains
+    // set, re-activating the iconic HWND so clicking the Windows taskbar button
+    // fails to restore KKTerm to the foreground. Posting WM_SYSCOMMAND updates
+    // tao's MINIMIZED flag in its wndproc and lets DefWindowProcW run a clean
+    // native minimize.
+    unsafe {
+        PostMessageW(
+            Some(HWND(handle.0)),
+            WM_SYSCOMMAND,
+            WPARAM(SC_MINIMIZE as usize),
+            LPARAM(0),
+        )
+        .map_err(|error| error.to_string())
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn minimize_window_impl<R: Runtime>(window: &Window<R>) -> Result<(), String> {
+    window.minimize().map_err(|error| error.to_string())
+}
+
 pub(crate) fn recover_if_offscreen<R: Runtime>(window: &Window<R>) -> Option<RecoveryBounds> {
     recover_if_offscreen_impl(window)
 }
@@ -245,9 +276,15 @@ pub(crate) fn recover_if_offscreen<R: Runtime>(window: &Window<R>) -> Option<Rec
 #[cfg(target_os = "windows")]
 fn recover_if_offscreen_impl<R: Runtime>(window: &Window<R>) -> Option<RecoveryBounds> {
     let handle = window.hwnd().ok()?;
+    let hwnd = HWND(handle.0);
+    // Minimized windows report sentinel coordinates like (-32000, -32000).
+    // Never treat an iconic window as offscreen or overwrite its restore rect.
+    if unsafe { IsIconic(hwnd) }.as_bool() {
+        return None;
+    }
     let mut rect = RECT::default();
     unsafe {
-        GetWindowRect(HWND(handle.0), &mut rect).ok()?;
+        GetWindowRect(hwnd, &mut rect).ok()?;
     }
 
     let desktop = WindowRect {
@@ -433,5 +470,196 @@ mod tests {
         );
 
         assert_eq!(recovery, None);
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    #[ignore = "requires Windows desktop/WebView2 runtime"]
+    fn windows_minimize_and_restore_avoid_iconic_reshow_and_preserve_maximized() {
+        use std::sync::{
+            atomic::{AtomicBool, Ordering},
+            mpsc,
+        };
+        use windows::Win32::{
+            Foundation::{HWND, LPARAM, LRESULT, WPARAM},
+            UI::{
+                Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass},
+                WindowsAndMessaging::{
+                    DispatchMessageW, IsIconic, IsWindowVisible, IsZoomed, MSG, PM_REMOVE,
+                    PeekMessageW, SC_RESTORE, SIZE_MINIMIZED, SendMessageW, TranslateMessage,
+                    WM_NCDESTROY, WM_SHOWWINDOW, WM_SIZE, WM_SYSCOMMAND,
+                },
+            },
+        };
+
+        static SAW_MINIMIZED_SIZE: AtomicBool = AtomicBool::new(false);
+        static SAW_SHOW_WHILE_MINIMIZED: AtomicBool = AtomicBool::new(false);
+
+        unsafe extern "system" fn trace_proc(
+            hwnd: HWND,
+            msg: u32,
+            wparam: WPARAM,
+            lparam: LPARAM,
+            subclass_id: usize,
+            _ref_data: usize,
+        ) -> LRESULT {
+            if msg == WM_SIZE && wparam.0 == SIZE_MINIMIZED as usize {
+                SAW_MINIMIZED_SIZE.store(true, Ordering::SeqCst);
+            } else if msg == WM_SHOWWINDOW
+                && wparam.0 != 0
+                && SAW_MINIMIZED_SIZE.load(Ordering::SeqCst)
+            {
+                SAW_SHOW_WHILE_MINIMIZED.store(true, Ordering::SeqCst);
+            } else if msg == WM_NCDESTROY {
+                unsafe {
+                    let _ = RemoveWindowSubclass(hwnd, Some(trace_proc), subclass_id);
+                }
+            }
+            unsafe { DefSubclassProc(hwnd, msg, wparam, lparam) }
+        }
+
+        fn pump_messages() {
+            let mut msg = MSG::default();
+            unsafe {
+                while PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE).as_bool() {
+                    let _ = TranslateMessage(&msg);
+                    DispatchMessageW(&msg);
+                }
+            }
+        }
+
+        let profile = tempfile::tempdir().expect("tempdir for WebView2 profile");
+        let (tx, rx) = mpsc::channel();
+        let app = tauri::Builder::default()
+            .any_thread()
+            .setup(move |app| {
+                let result = (|| -> Result<(), String> {
+                    let win = tauri::WebviewWindowBuilder::new(
+                        app,
+                        MAIN_WINDOW_LABEL,
+                        tauri::WebviewUrl::External("about:blank".parse().unwrap()),
+                    )
+                    .title("KKTerm minimize regression")
+                    .inner_size(1360.0, 860.0)
+                    .min_inner_size(1120.0, 720.0)
+                    .decorations(false)
+                    .data_directory(profile.path().to_path_buf())
+                    .build()
+                    .map_err(|error| error.to_string())?;
+                    crate::window_effects::apply_title_bar_mode(&win);
+                    let hwnd = HWND(win.hwnd().map_err(|error| error.to_string())?.0);
+                    unsafe {
+                        let _ = SetWindowSubclass(hwnd, Some(trace_proc), 0x4B4B_5453, 0);
+                    }
+                    pump_messages();
+
+                    // 1. Minimize a normal window via `minimize_window`.
+                    SAW_MINIMIZED_SIZE.store(false, Ordering::SeqCst);
+                    SAW_SHOW_WHILE_MINIMIZED.store(false, Ordering::SeqCst);
+                    minimize_window(&win.as_ref().window())?;
+                    pump_messages();
+
+                    if !unsafe { IsIconic(hwnd) }.as_bool() {
+                        return Err("normal window did not minimize".to_string());
+                    }
+                    if SAW_SHOW_WHILE_MINIMIZED.load(Ordering::SeqCst) {
+                        return Err(
+                            "unexpected WM_SHOWWINDOW(show=true) after minimize_window".to_string()
+                        );
+                    }
+                    if recover_if_offscreen(&win.as_ref().window()).is_some() {
+                        return Err(
+                            "recover_if_offscreen must ignore a minimized window".to_string()
+                        );
+                    }
+
+                    // Restore using SC_RESTORE with reserved low bits set (like taskbar/menu).
+                    unsafe {
+                        SendMessageW(
+                            hwnd,
+                            WM_SYSCOMMAND,
+                            Some(WPARAM((SC_RESTORE as usize) | 0x0002)),
+                            Some(LPARAM(0)),
+                        );
+                    }
+                    pump_messages();
+                    if unsafe { IsIconic(hwnd) }.as_bool() || win.is_minimized().unwrap_or(true) {
+                        return Err(
+                            "window did not restore from SC_RESTORE with low bits".to_string()
+                        );
+                    }
+
+                    // 2. Minimize from maximized and restore back to maximized.
+                    win.maximize().map_err(|error| error.to_string())?;
+                    pump_messages();
+                    if !unsafe { IsZoomed(hwnd) }.as_bool() {
+                        return Err("window did not maximize".to_string());
+                    }
+
+                    SAW_MINIMIZED_SIZE.store(false, Ordering::SeqCst);
+                    SAW_SHOW_WHILE_MINIMIZED.store(false, Ordering::SeqCst);
+                    minimize_window(&win.as_ref().window())?;
+                    pump_messages();
+                    if !unsafe { IsIconic(hwnd) }.as_bool() {
+                        return Err("maximized window did not minimize".to_string());
+                    }
+                    if SAW_SHOW_WHILE_MINIMIZED.load(Ordering::SeqCst) {
+                        return Err(
+                            "unexpected WM_SHOWWINDOW(show=true) minimizing maximized window"
+                                .to_string(),
+                        );
+                    }
+
+                    unsafe {
+                        SendMessageW(
+                            hwnd,
+                            WM_SYSCOMMAND,
+                            Some(WPARAM((SC_RESTORE as usize) | 0x0002)),
+                            Some(LPARAM(0)),
+                        );
+                    }
+                    pump_messages();
+                    if unsafe { IsIconic(hwnd) }.as_bool() || !unsafe { IsZoomed(hwnd) }.as_bool() {
+                        return Err(
+                            "maximized window did not restore back to maximized".to_string()
+                        );
+                    }
+
+                    // 3. Minimize + hide to tray, then restore via `app_tray::restore_main_window`.
+                    minimize_window(&win.as_ref().window())?;
+                    pump_messages();
+                    win.hide().map_err(|error| error.to_string())?;
+                    pump_messages();
+                    if unsafe { IsWindowVisible(hwnd) }.as_bool() {
+                        return Err("window did not hide to tray".to_string());
+                    }
+
+                    crate::app_tray::restore_main_window(app.handle());
+                    pump_messages();
+                    if !unsafe { IsWindowVisible(hwnd) }.as_bool()
+                        || unsafe { IsIconic(hwnd) }.as_bool()
+                    {
+                        return Err(
+                            "app_tray::restore_main_window did not restore hidden minimized window"
+                                .to_string(),
+                        );
+                    }
+
+                    Ok(())
+                })();
+                tx.send(result).expect("send regression test result");
+                Ok(())
+            })
+            .build(tauri::test::mock_context(tauri::test::noop_assets()))
+            .expect("build Tauri app for regression test");
+
+        app.run_return(|app, event| {
+            if matches!(event, tauri::RunEvent::Ready) {
+                app.exit(0);
+            }
+        });
+        rx.recv()
+            .expect("receive regression test result")
+            .expect("Windows minimize/restore regression check passed");
     }
 }

@@ -85,7 +85,7 @@ pub fn open_file_picker(app: &AppHandle) {
         app_handle
             .state::<LaunchPathState>()
             .enqueue_selected_path(&app_handle, path);
-        crate::restore_main_window(&app_handle);
+        crate::app_tray::restore_main_window(&app_handle);
     };
 
     picker.pick_file(handle_selection);

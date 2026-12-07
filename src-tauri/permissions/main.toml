@@ -21,6 +21,8 @@ commands.allow = [
   "ui_debug_log",
   "url_connection_debug_log",
   "focus_main_window",
+  "minimize_main_window",
+  "restore_main_window",
   "show_native_tooltip",
   "hide_native_tooltip",
   "list_display_monitors",

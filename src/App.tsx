@@ -1,5 +1,4 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getCurrentWindow } from "@tauri-apps/api/window";
 import { listen } from "@tauri-apps/api/event";
 import { useTranslation } from "react-i18next";
 import { AssistantPanel } from "./ai/AssistantPanel";
@@ -65,6 +64,7 @@ import {
   CREDENTIAL_UNLOCK_REQUIRED_EVENT,
   invokeCommand,
   isTauriRuntime,
+  restoreMainWindow,
 } from "./lib/tauri";
 import type { CredentialUnlockRequestDetail } from "./lib/credentialUnlock";
 import {
@@ -380,16 +380,12 @@ function App() {
     }
     navigateToPage("screenshots");
     if (isTauriRuntime()) {
-      const mainWindow = getCurrentWindow();
-      void mainWindow.show()
-        .then(() => mainWindow.unminimize())
-        .then(() => mainWindow.setFocus())
-        .catch((error) => {
-          useWorkspaceStore.getState().showStatusBarNotice(
-            error instanceof Error ? error.message : String(error),
-            { tone: "error" },
-          );
-        });
+      void restoreMainWindow().catch((error) => {
+        useWorkspaceStore.getState().showStatusBarNotice(
+          error instanceof Error ? error.message : String(error),
+          { tone: "error" },
+        );
+      });
     }
   }, [navigateToPage, screenshotEditorRequestId]);
   useDebugFrontendHeartbeat();

@@ -344,14 +344,34 @@ fn toggle_dont_sleep<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
 pub fn restore_main_window<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
     if let Some(main_webview) = app.get_webview_window(crate::window_state::MAIN_WINDOW_LABEL) {
         let main_window = main_webview.as_ref().window();
+        let was_visible = main_window.is_visible().unwrap_or(false);
         let was_minimized = main_window.is_minimized().unwrap_or(false);
+        // Show BEFORE unminimize when hidden so tao's `apply_diff` sees
+        // `VISIBLE = true` during `unminimize()` and does not immediately call
+        // `ShowWindow(SW_HIDE)` right after `ShowWindow(SW_RESTORE)`. Skip
+        // `show()` when already visible and minimized so we don't emit a
+        // trailing `SW_SHOW` on an iconic window before `SW_RESTORE`.
+        let show_result = if !was_visible || !was_minimized {
+            main_window.show().map(|_| "ok").unwrap_or("error")
+        } else {
+            "skipped"
+        };
         let unminimize_result = if was_minimized {
             main_window.unminimize().map(|_| "ok").unwrap_or("error")
         } else {
             "skipped"
         };
-        let show_result = main_window.show().map(|_| "ok").unwrap_or("error");
-        let recovery = crate::window_state::recover_if_offscreen(&main_window);
+        // `unminimize()` runs on the event-loop queue, so check offscreen
+        // recovery after it executes when restoring from minimized.
+        let recovery = if was_minimized {
+            let window_for_recovery = main_window.clone();
+            let _ = main_window.run_on_main_thread(move || {
+                let _ = crate::window_state::recover_if_offscreen(&window_for_recovery);
+            });
+            None
+        } else {
+            crate::window_state::recover_if_offscreen(&main_window)
+        };
         set_owned_popups_visible(&main_window, true);
         crate::custom_modules::sync_custom_module_overlays_with_main_window(&main_window);
         crate::webview::sync_url_overlays_with_main_window(&main_window);
@@ -365,7 +385,7 @@ pub fn restore_main_window<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
             })
             .unwrap_or_else(|| "skipped".to_string());
         crate::debug_heartbeat::record_tray_event(format!(
-            "restore:wasMinimized={was_minimized}:unminimize={unminimize_result}:show={show_result}:recover={recovery_result}:focus={focus_result}"
+            "restore:wasVisible={was_visible}:wasMinimized={was_minimized}:show={show_result}:unminimize={unminimize_result}:recover={recovery_result}:focus={focus_result}"
         ));
     } else {
         crate::debug_heartbeat::record_tray_event("restore:no-main-window");

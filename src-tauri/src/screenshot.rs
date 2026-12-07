@@ -483,8 +483,6 @@ pub fn select_recording_rect(
 
 struct MinimizedCaptureWindow {
     window: tauri::WebviewWindow,
-    was_minimized: bool,
-    was_visible: bool,
     did_minimize: bool,
 }
 
@@ -495,33 +493,28 @@ impl MinimizedCaptureWindow {
             .ok_or_else(|| "main window is not available".to_string())?;
         let was_minimized = window.is_minimized().unwrap_or(false);
         let was_visible = window.is_visible().unwrap_or(true);
-        // A window already hidden to the tray must stay hidden: skip the
-        // minimize/settle dance entirely so the capture never restores it.
-        if was_visible && minimize_window {
-            window
-                .minimize()
+        // A window already hidden to the tray or already minimized must stay
+        // untouched: skip the minimize/settle dance so capture never shows or
+        // restores it afterwards.
+        let should_minimize = was_visible && !was_minimized && minimize_window;
+        if should_minimize {
+            crate::window_state::minimize_window(&window.as_ref().window())
                 .map_err(|error| format!("failed to minimize window before screenshot: {error}"))?;
             thread::sleep(std::time::Duration::from_millis(350));
         }
         Ok(Self {
             window,
-            was_minimized,
-            was_visible,
-            did_minimize: was_visible && minimize_window,
+            did_minimize: should_minimize,
         })
     }
 }
 
 impl Drop for MinimizedCaptureWindow {
     fn drop(&mut self) {
-        if !self.was_visible || !self.did_minimize {
+        if !self.did_minimize {
             return;
         }
-        let _ = self.window.show();
-        if !self.was_minimized {
-            let _ = self.window.unminimize();
-            let _ = self.window.set_focus();
-        }
+        crate::app_tray::restore_main_window(self.window.app_handle());
     }
 }
 

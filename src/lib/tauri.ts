@@ -1451,6 +1451,14 @@ type CommandMap = {
     args: undefined;
     result: void;
   };
+  minimize_main_window: {
+    args: undefined;
+    result: void;
+  };
+  restore_main_window: {
+    args: undefined;
+    result: void;
+  };
   list_display_monitors: {
     args: undefined;
     result: DisplayMonitor[];
@@ -4962,7 +4970,14 @@ export async function minimizeMainWindow() {
   if (!isTauriRuntime()) {
     return;
   }
-  await getCurrentWindow().minimize();
+  await invokeCommand("minimize_main_window");
+}
+
+export async function restoreMainWindow() {
+  if (!isTauriRuntime()) {
+    return;
+  }
+  await invokeCommand("restore_main_window");
 }
 
 export async function toggleMaximizeMainWindow() {

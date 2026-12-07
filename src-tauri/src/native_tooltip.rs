@@ -179,6 +179,12 @@ mod platform {
         Ok(())
     }
 
+    pub fn hide_state(state: &SharedNativeTooltipState) {
+        if let Ok(mut guard) = state.lock() {
+            hide_locked(&mut guard);
+        }
+    }
+
     fn hide_locked(state: &mut NativeTooltipState) {
         if let Some(hwnd) = state.tooltip_hwnd.take() {
             unsafe {
@@ -217,6 +223,8 @@ mod platform {
     pub fn hide(_state: tauri::State<'_, SharedNativeTooltipState>) -> Result<(), String> {
         Ok(())
     }
+
+    pub fn hide_state(_state: &SharedNativeTooltipState) {}
 }
 
-pub use platform::{SharedNativeTooltipState, hide, new_state, show};
+pub use platform::{SharedNativeTooltipState, hide, hide_state, new_state, show};

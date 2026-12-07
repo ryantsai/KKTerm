@@ -103,7 +103,7 @@ test("saved captures can request the built-in editor", async () => {
   assert.match(bridge, /requestEditor\(result\.storedScreenshot\.id\)/);
   assert.match(page, /setViewerId\(editorRequestId\)/);
   assert.match(app, /navigateToPage\("screenshots"\)/);
-  assert.match(app, /mainWindow\.show\(\)/);
+  assert.match(app, /restoreMainWindow\(\)/);
 });
 
 test("workspace Pane captures use screenshot delivery settings across native and canvas surfaces", async () => {

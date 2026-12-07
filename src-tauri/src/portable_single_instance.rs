@@ -13,6 +13,7 @@ use windows_sys::Win32::{
         CreateEventW, CreateMutexW, INFINITE, OpenMutexW, SYNCHRONIZATION_SYNCHRONIZE, SetEvent,
         WaitForSingleObject,
     },
+    UI::WindowsAndMessaging::{ASFW_ANY, AllowSetForegroundWindow},
 };
 
 static REQUEST_SEQUENCE: AtomicU64 = AtomicU64::new(0);
@@ -168,6 +169,11 @@ pub fn claim(data_root: &Path, args: &[String], cwd: &Path) -> Result<Claim, Str
                 CloseHandle(mutex);
             }
             return Err(error);
+        }
+        // Grant the running primary instance permission to foreground its
+        // window when our activation event wakes it.
+        unsafe {
+            AllowSetForegroundWindow(ASFW_ANY);
         }
         let signaled = unsafe { SetEvent(event) } != 0;
         unsafe {
