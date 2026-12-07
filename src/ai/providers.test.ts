@@ -113,7 +113,7 @@ if (!ollamaCloudDefinition.settingsFields.includes("apiKey")) {
 validateAiProviderForChat(providerDefaultsFor("ollama-cloud"), true);
 
 const opencodeDefinition = getAiProviderDefinition("opencode");
-if (opencodeDefinition.baseUrl !== "https://opencode.ai/zen/go/v1") {
+if (opencodeDefinition.baseUrl !== "https://opencode.ai/inference/go/openai/v1") {
   throw new Error(`OpenCode should use the Go OpenAI-compatible base URL, got: ${opencodeDefinition.baseUrl}`);
 }
 if (opencodeDefinition.modelListStrategy !== "openAiCompatible") {

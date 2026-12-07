@@ -5599,6 +5599,40 @@ fn ai_provider_settings_accept_every_registered_provider() {
 }
 
 #[test]
+fn opencode_settings_move_from_legacy_zen_go_endpoint() {
+    let storage = Storage::open(temp_db_path("ai-provider-opencode-go-endpoint")).expect("storage opens");
+    let mut settings = storage
+        .ai_provider_settings()
+        .expect("default AI provider settings load");
+    settings.provider_kind = "opencode".to_string();
+    settings.base_url = "https://opencode.ai/zen/go/v1/".to_string();
+
+    let updated = storage
+        .update_ai_provider_settings(settings)
+        .expect("OpenCode settings validate");
+    assert_eq!(updated.base_url, "https://opencode.ai/inference/go/openai/v1");
+    assert_eq!(
+        storage
+            .ai_provider_settings()
+            .expect("OpenCode settings reload")
+            .base_url,
+        "https://opencode.ai/inference/go/openai/v1"
+    );
+
+    let mut other = updated.clone();
+    other.provider_kind = "openai-compatible".to_string();
+    other.base_url = "https://opencode.ai/zen/go/v1".to_string();
+    assert_eq!(
+        storage
+            .update_ai_provider_settings(other)
+            .expect("OpenAI-compatible settings validate")
+            .base_url,
+        "https://opencode.ai/zen/go/v1",
+        "only the fixed OpenCode endpoint is rewritten"
+    );
+}
+
+#[test]
 fn ai_provider_settings_reject_invalid_tool_permission_mode() {
     let storage =
         Storage::open(temp_db_path("ai-provider-tool-permission-mode")).expect("storage opens");

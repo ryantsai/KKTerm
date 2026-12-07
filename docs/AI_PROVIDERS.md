@@ -206,6 +206,30 @@ Account, deployment, and proxy configuration still determine actual access.
 | OpenCode Go | Add `deepseek-v4.1-flash`, `hy4-preview`, and `hy3` (all Chat Completions). Go's newest Responses/Messages models (Grok 4.6, GPT 5.6 Luna, Qwen3.8, MiniMax M3, Muse Spark) still need a transport change before curation in KKTerm's Chat Completions adapter. | [Go model endpoints](https://opencode.ai/docs/go/) |
 | OpenAI Compatible | Add a GPT-6 Astra gateway example and update the DeepSeek example to `deepseek-flash`. Actual model IDs depend on the gateway. | [GPT-6 Astra](https://developers.openai.com/api/docs/models/gpt-6-astra), [Models & pricing](https://api-docs.deepseek.com/quick_start/pricing/) |
 
+### OpenCode Go endpoint and session routing — 2026-12-07
+
+OpenCode Go moved from `https://opencode.ai/zen/go/v1` to
+`https://opencode.ai/inference/go/openai/v1` for Chat Completions; the model
+list is at `https://opencode.ai/inference/go/v1/models` and also at `/models`
+below the Chat Completions base. Authentication is still a Bearer OpenCode API
+key. Go now rejects chat requests that lack an `x-opencode-session` header
+(HTTP 400 `MissingSessionID`) and asks clients to identify themselves in
+User-Agent instead of a generic HTTP library
+([Go docs](https://opencode.ai/docs/go/)).
+
+- `with_provider_session_headers` adds `User-Agent: KKTerm/<version>` and
+  `x-opencode-session` to OpenCode chat requests only. The session id is the
+  Assistant chat thread id (`AgentRunRequest.conversationId`) so every turn of a
+  conversation shares it; other callers get a random per-run id.
+- `validate_ai_provider_settings` rewrites a saved OpenCode endpoint equal to
+  the old Zen path. The endpoint is not user-editable, so any saved value is a
+  previous release's default.
+- The curated catalog now lists Go's current Chat Completions models. Retired
+  Go IDs (Kimi K2.6 / K2.7 Code, DeepSeek V4 Flash / Vision Exp, GLM-5.2,
+  Hy4 preview, Hy3, LongCat-2.0, MiMo-V2.5, Qwen3.6 Plus, MiniMax M2.7) were
+  removed. Free "contributor" models are excluded because Go marks them as
+  trained on user data.
+
 New multimodal recommendations must pass the backend image-input gate as well as
 the frontend catalog flag. Keep text-only DeepSeek V4 and GLM-5.3 distinct from
 their vision variants. Context budgeting uses the hosted limit when it differs:

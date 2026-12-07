@@ -59,6 +59,7 @@ impl OpenAiCompatibleProvider {
         let prompt = trim_required("assistant prompt", request.prompt)?;
         let allowed_tools = request.allowed_tools.clone();
         let context_label = trim_required("assistant context", request.context_label)?;
+        let session_id = provider_session_id(request.conversation_id.as_deref());
         let active_connection_scope =
             active_connection_memory_scope(request.active_connection_id.as_deref());
         let recalled_memories = if settings.tools().memory() {
@@ -167,6 +168,7 @@ impl OpenAiCompatibleProvider {
                     &client,
                     &settings,
                     api_key.as_deref(),
+                    &session_id,
                     channel.as_ref(),
                     turn_index + 1,
                     true,
@@ -273,6 +275,7 @@ impl OpenAiCompatibleProvider {
                 &client,
                 &settings,
                 api_key.as_deref(),
+                &session_id,
                 channel.as_ref(),
                 max_tool_subturns + 1,
                 false,
@@ -352,6 +355,7 @@ impl AgentTransport {
         client: &reqwest::Client,
         settings: &AiProviderSettings,
         api_key: Option<&str>,
+        session_id: &str,
         channel: Option<&Channel<Value>>,
         turn_number: usize,
         with_tools: bool,
@@ -385,10 +389,14 @@ impl AgentTransport {
                 );
                 client
                     .post(endpoint.clone())
-                    .headers(openai_compatible_headers(
-                        api_key,
-                        provider.auth_style,
-                        extra_headers_for_provider(provider.provider_kind, settings),
+                    .headers(with_provider_session_headers(
+                        openai_compatible_headers(
+                            api_key,
+                            provider.auth_style,
+                            extra_headers_for_provider(provider.provider_kind, settings),
+                        )?,
+                        provider.provider_kind,
+                        session_id,
                     )?)
                     .json(&request_body)
                     .send()
@@ -423,10 +431,14 @@ impl AgentTransport {
                 );
                 client
                     .post(endpoint.clone())
-                    .headers(openai_compatible_headers(
-                        api_key,
-                        provider.auth_style,
-                        extra_headers_for_provider(provider.provider_kind, settings),
+                    .headers(with_provider_session_headers(
+                        openai_compatible_headers(
+                            api_key,
+                            provider.auth_style,
+                            extra_headers_for_provider(provider.provider_kind, settings),
+                        )?,
+                        provider.provider_kind,
+                        session_id,
                     )?)
                     .json(&request_body)
                     .send()

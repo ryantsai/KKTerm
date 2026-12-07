@@ -796,6 +796,8 @@ export interface DownloadAndInstallAppUpdateRequest {
   systemContext?: string;
   /** Id of the active Connection, when one is. Scopes assistant memory. */
   activeConnectionId?: string;
+  /** Assistant chat thread id; providers that route by conversation use it as their session id. */
+  conversationId?: string;
   messages: AgentChatMessage[];
   outputLanguage?: string;
   allowTools?: boolean;

@@ -5,7 +5,7 @@ use super::super::{
 pub(super) fn provider() -> OpenAiCompatibleProvider {
     OpenAiCompatibleProvider {
         provider_kind: "opencode",
-        label: "OpenCode",
+        label: "OpenCode Go",
         requires_api_key: true,
         endpoint_style: OpenAiEndpointStyle::ChatCompletions,
         auth_style: OpenAiAuthStyle::Bearer,

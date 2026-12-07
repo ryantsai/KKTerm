@@ -180,6 +180,7 @@ fn cli_agent_prompt_allows_acp_kkterm_tools() {
         output_language: None,
         page_context: None,
         active_connection_id: None,
+        conversation_id: None,
     };
 
     let prompt = build_cli_agent_prompt("anthropic", &settings, request).expect("prompt builds");
@@ -1343,6 +1344,7 @@ fn copilot_prompt_history_includes_tool_transcripts() {
         output_language: None,
         page_context: None,
         active_connection_id: None,
+        conversation_id: None,
     };
     let prompt = build_copilot_prompt(request, "github-copilot", "gpt-4o", None, Vec::new());
     assert!(prompt.contains("assistant: Checked the dashboard."));
@@ -1367,6 +1369,7 @@ fn isolated_host_ai_prompts_exclude_kkterm_product_context() {
         output_language: None,
         page_context: None,
         active_connection_id: None,
+        conversation_id: None,
     };
 
     let copilot = build_copilot_prompt(
@@ -1635,6 +1638,7 @@ fn cli_agent_prompt_compacts_old_history_and_keeps_newest_turns() {
         output_language: None,
         page_context: None,
         active_connection_id: None,
+        conversation_id: None,
     };
 
     let prompt = build_cli_agent_prompt("openai", &settings, request).expect("prompt builds");
@@ -1685,6 +1689,7 @@ fn cli_agent_prompt_preserves_history_below_large_model_context_trigger() {
         output_language: None,
         page_context: None,
         active_connection_id: None,
+        conversation_id: None,
     };
 
     let prompt = build_cli_agent_prompt("anthropic", &settings, request).expect("prompt builds");
@@ -4654,6 +4659,99 @@ fn opencode_provider_is_wired() {
     let provider = provider_for("opencode").expect("OpenCode provider is wired");
 
     assert_eq!(provider.provider_kind(), "opencode");
+}
+
+#[test]
+fn opencode_go_requests_carry_session_and_client_identity() {
+    let headers = with_provider_session_headers(
+        openai_compatible_headers(Some("oc-test"), OpenAiAuthStyle::Bearer, None)
+            .expect("base headers build"),
+        "opencode",
+        "assistant-chat-1-abc",
+    )
+    .expect("OpenCode headers build");
+
+    assert_eq!(
+        headers.get("x-opencode-session").and_then(|value| value.to_str().ok()),
+        Some("assistant-chat-1-abc")
+    );
+    let user_agent = headers
+        .get(USER_AGENT)
+        .and_then(|value| value.to_str().ok())
+        .expect("OpenCode requests name the client");
+    assert!(user_agent.starts_with("KKTerm/"), "{user_agent}");
+    assert_eq!(
+        headers.get(AUTHORIZATION).and_then(|value| value.to_str().ok()),
+        Some("Bearer oc-test")
+    );
+
+    let other = with_provider_session_headers(
+        openai_compatible_headers(Some("sk-test"), OpenAiAuthStyle::Bearer, None)
+            .expect("base headers build"),
+        "openai",
+        "assistant-chat-1-abc",
+    )
+    .expect("OpenAI headers build");
+    assert!(other.get("x-opencode-session").is_none());
+    assert!(other.get(USER_AGENT).is_none());
+}
+
+#[test]
+fn provider_session_id_reuses_the_chat_thread_and_falls_back_per_run() {
+    assert_eq!(
+        provider_session_id(Some("assistant-chat-1765000000000-x1y2z3")),
+        "assistant-chat-1765000000000-x1y2z3"
+    );
+    assert_eq!(provider_session_id(Some("thread id\r\n")), "threadid");
+
+    let first = provider_session_id(None);
+    let blank = provider_session_id(Some(" \n"));
+    assert!(first.starts_with("kkterm-") && first.len() == "kkterm-".len() + 32, "{first}");
+    assert!(blank.starts_with("kkterm-"), "{blank}");
+    assert_ne!(first, provider_session_id(None));
+    assert!(provider_session_id(Some(&"a".repeat(400))).len() <= 128);
+}
+
+#[test]
+fn opencode_go_endpoint_serves_chat_and_model_list() {
+    assert_eq!(
+        chat_completions_endpoint(
+            "https://opencode.ai/inference/go/openai/v1",
+            "kimi-k3",
+            OpenAiEndpointStyle::ChatCompletions,
+        )
+        .expect("chat endpoint builds"),
+        "https://opencode.ai/inference/go/openai/v1/chat/completions"
+    );
+    assert_eq!(
+        model_list_endpoint(
+            "https://opencode.ai/inference/go/openai/v1",
+            AiProviderModelListStrategy::OpenAiCompatible,
+        )
+        .expect("models endpoint builds"),
+        "https://opencode.ai/inference/go/openai/v1/models"
+    );
+}
+
+#[test]
+fn opencode_go_catalog_models_report_context_and_image_input() {
+    for (model, limit) in [
+        ("kimi-k3.1-pro", 1_000_000),
+        ("glm-5.4", 1_000_000),
+        ("minimax-m4", 1_000_000),
+        ("minimax-m3.1-flash", 1_000_000),
+        ("mimo-v2.6-pro", 1_048_576),
+        ("mimo-v2.6-flash", 1_048_576),
+        ("hy4", 1_048_576),
+        ("hy4-flash", 1_048_576),
+        ("longcat-2.5", 1_000_000),
+        ("step-5", 1_000_000),
+    ] {
+        assert_eq!(model_context_limit_tokens("opencode", model), (limit, false), "{model}");
+        assert!(supports_image_input("opencode", model), "{model}");
+    }
+    assert!(!supports_image_input("opencode", "deepseek-v4-pro"));
+    assert!(!supports_image_input("opencode", "glm-5.3"));
 }
 
 #[test]

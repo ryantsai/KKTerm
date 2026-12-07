@@ -147,6 +147,18 @@ if (opencodeDefinition.defaultModel !== "kimi-k3") {
 if (!opencodeDefinition.modelOptions.some((model) => model.id === "kimi-k3" && model.recommended)) {
   throw new Error("OpenCode curated models should include Kimi K3.");
 }
+// Curated OpenCode Go models must be served over Chat Completions by Go
+// (https://opencode.ai/inference/go/v1/models); retired ids fail at request time.
+for (const retiredId of ["kimi-k2.6", "kimi-k2.7-code", "deepseek-v4-flash", "glm-5.2", "hy4-preview", "hy3", "longcat-2.0", "mimo-v2.5-pro"]) {
+  if (opencodeDefinition.modelOptions.some((model) => model.id === retiredId)) {
+    throw new Error(`OpenCode curated models should not offer retired Go model ${retiredId}.`);
+  }
+}
+for (const currentId of ["kimi-k3.1-pro", "glm-5.4", "minimax-m4", "mimo-v2.6-pro", "hy4", "longcat-2.5", "step-5"]) {
+  if (!opencodeDefinition.modelOptions.some((model) => model.id === currentId)) {
+    throw new Error(`OpenCode curated models should include current Go model ${currentId}.`);
+  }
+}
 
 const cursorDefinition = getAiProviderDefinition("cursor");
 if (

@@ -2228,7 +2228,7 @@ const AI_PROVIDER_CREDENTIALS: &[(&str, &str, &str)] = &[
     ("github-copilot", "GitHub Copilot", "GitHub OAuth token"),
     ("ollama-cloud", "Ollama Cloud", "Ollama API key"),
     ("nvidia", "NVIDIA", "NVIDIA API key"),
-    ("opencode", "OpenCode", "OpenCode API key"),
+    ("opencode", "OpenCode Go", "OpenCode API key"),
     ("openai-compatible", "OpenAI-compatible", "API key"),
 ];
 
@@ -8496,6 +8496,12 @@ fn expand_home_path(path: &str) -> PathBuf {
     PathBuf::from(trimmed)
 }
 
+/// OpenCode's endpoint is fixed (not user-editable), so a saved value is only
+/// ever the default of the release that wrote it. OpenCode Go moved from the
+/// Zen path to its own inference path; rewrite the old default on read.
+const LEGACY_OPENCODE_GO_BASE_URL: &str = "https://opencode.ai/zen/go/v1";
+const OPENCODE_GO_BASE_URL: &str = "https://opencode.ai/inference/go/openai/v1";
+
 fn validate_ai_provider_settings(
     mut settings: AiProviderSettings,
 ) -> Result<AiProviderSettings, String> {
@@ -8523,6 +8529,9 @@ fn validate_ai_provider_settings(
     };
     settings.base_url = required_field("AI provider endpoint", settings.base_url)?;
     settings.base_url = settings.base_url.trim_end_matches('/').to_string();
+    if settings.provider_kind == "opencode" && settings.base_url == LEGACY_OPENCODE_GO_BASE_URL {
+        settings.base_url = OPENCODE_GO_BASE_URL.to_string();
+    }
     settings.model = required_field("AI model", settings.model)?;
     settings.reasoning_effort = match settings.reasoning_effort.trim().to_lowercase().as_str() {
         "" | "default" | "providerdefault" | "provider-default" | "provider_default" => {

@@ -1472,6 +1472,7 @@ export function AssistantPanel({
           messages: history,
           outputLanguage: resolveAssistantOutputLanguage(aiProviderSettings.outputLanguage),
           activeConnectionId: activeTab?.connection?.id,
+          conversationId: currentThreadId,
         },
       });
 

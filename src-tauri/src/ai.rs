@@ -9,7 +9,7 @@ use github_copilot_sdk::{
 use lettre::message::{Mailbox, MultiPart, SinglePart};
 use lettre::transport::smtp::authentication::Credentials;
 use lettre::{Message, SmtpTransport, Transport};
-use reqwest::header::{AUTHORIZATION, CONTENT_TYPE, HeaderMap, HeaderName, HeaderValue};
+use reqwest::header::{AUTHORIZATION, CONTENT_TYPE, HeaderMap, HeaderName, HeaderValue, USER_AGENT};
 use scraper::{Html, Selector};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -843,6 +843,10 @@ pub struct AgentRunRequest {
     /// assistant memory tools and selects which durable notes are recalled.
     #[serde(default)]
     active_connection_id: Option<String>,
+    /// Stable id of the Assistant chat thread the run belongs to. Providers
+    /// that route by conversation (OpenCode Go) receive it as their session id.
+    #[serde(default)]
+    conversation_id: Option<String>,
 }
 
 fn default_agent_allow_tools() -> bool {
@@ -998,6 +1002,7 @@ pub(crate) async fn run_custom_module_ai_stream(
         output_language: None,
         page_context: None,
         active_connection_id: None,
+        conversation_id: None,
     };
     run_agent_streaming(app, settings, api_key, request, channel).await
 }
@@ -1064,6 +1069,7 @@ pub(crate) async fn run_playbook_ai_decision(
         output_language: None,
         page_context: None,
         active_connection_id: None,
+        conversation_id: None,
     };
     let response = run_agent(app.clone(), settings, api_key, request).await?;
     parse_playbook_ai_decision(&response.content)
@@ -8315,7 +8321,8 @@ fn model_context_limit_tokens(provider_kind: &str, model: &str) -> (usize, bool)
     if model.starts_with("grok-") || provider == "grok" {
         return (128_000, true);
     }
-    if model.starts_with("glm-5.2") || model.starts_with("glm-5.3") {
+    if model.starts_with("glm-5.2") || model.starts_with("glm-5.3") || model.starts_with("glm-5.4")
+    {
         return (1_000_000, false);
     }
     if model.starts_with("glm-") || provider == "zai" {
@@ -8335,6 +8342,16 @@ fn model_context_limit_tokens(provider_kind: &str, model: &str) -> (usize, bool)
     }
     if model == "longcat-2.0" {
         return (1_000_000, true);
+    }
+    // OpenCode Go catalog limits (https://opencode.ai/inference/go/v1/models).
+    if model.starts_with("mimo-v2.6") || model.starts_with("hy4") {
+        return (1_048_576, false);
+    }
+    if matches!(
+        model,
+        "longcat-2.5" | "step-5" | "minimax-m4" | "minimax-m3.1-flash"
+    ) {
+        return (1_000_000, false);
     }
     if model == "minimax-m3" {
         return (if provider == "ollama-cloud" { 512_000 } else { 1_000_000 }, false);
@@ -9004,6 +9021,24 @@ fn supports_image_input(provider_kind: &str, model: &str) -> bool {
         return false;
     }
 
+    // OpenCode Go models whose catalog entry lists image input.
+    if provider_kind == "opencode"
+        && matches!(
+            base_model,
+            "glm-5.4"
+                | "minimax-m4"
+                | "minimax-m3.1-flash"
+                | "mimo-v2.6-pro"
+                | "mimo-v2.6-flash"
+                | "hy4"
+                | "hy4-flash"
+                | "longcat-2.5"
+                | "step-5"
+        )
+    {
+        return true;
+    }
+
     if text_only_model(&normalized_model) || text_only_model(unprefixed_model) {
         return false;
     }
@@ -9332,6 +9367,48 @@ fn openai_compatible_headers(
     }
     merge_extra_provider_headers(&mut headers, extra_headers)?;
     Ok(headers)
+}
+
+/// OpenCode Go only serves coding-agent traffic: chat requests without an
+/// `x-opencode-session` header are rejected with `MissingSessionID`, and
+/// clients must name themselves in User-Agent instead of an HTTP library.
+/// See https://opencode.ai/docs/go/.
+const OPENCODE_SESSION_HEADER: &str = "x-opencode-session";
+const OPENCODE_SESSION_ID_MAX_CHARS: usize = 128;
+
+fn with_provider_session_headers(
+    mut headers: HeaderMap,
+    provider_kind: &str,
+    session_id: &str,
+) -> Result<HeaderMap, String> {
+    if provider_kind != "opencode" {
+        return Ok(headers);
+    }
+    headers.insert(
+        USER_AGENT,
+        HeaderValue::from_static(concat!("KKTerm/", env!("CARGO_PKG_VERSION"))),
+    );
+    let session_id = HeaderValue::from_str(session_id)
+        .map_err(|_| "OpenCode session id cannot be sent in an HTTP header".to_string())?;
+    headers.insert(HeaderName::from_static(OPENCODE_SESSION_HEADER), session_id);
+    Ok(headers)
+}
+
+/// Session id for one agent run: the Assistant chat thread id when the caller
+/// sent one, so every turn of a conversation shares it, otherwise a fresh
+/// random id scoped to this run.
+fn provider_session_id(conversation_id: Option<&str>) -> String {
+    let from_conversation: String = conversation_id
+        .unwrap_or_default()
+        .chars()
+        .filter(|character| character.is_ascii_alphanumeric() || matches!(character, '-' | '_' | '.'))
+        .take(OPENCODE_SESSION_ID_MAX_CHARS)
+        .collect();
+    if from_conversation.is_empty() {
+        format!("kkterm-{:032x}", rand::random::<u128>())
+    } else {
+        from_conversation
+    }
 }
 
 fn extra_headers_for_provider<'a>(
