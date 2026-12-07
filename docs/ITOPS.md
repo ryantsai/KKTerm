@@ -99,6 +99,11 @@ Connection-bound types; maintenance history is offered for every type except
 the decorative 乖乖 package (saved data stays visible for any type). These
 records are manual documentation, not automatic discovery, monitoring, or
 a maintenance scheduler.
+Switch, Router, Firewall, and Generic Device Rack Devices may use half or
+quarter width (`metadata.widthFraction` with a horizontal `slot`), so small
+units such as modems or desktop firewalls share one U row; the backend clears
+fractional width for every other type. Cable Management is a passive
+finger-duct type with no status LED.
 Server Rack Devices may use a rack or tower form factor; tower is a half-width
 faceplate presentation and does not change vertical U occupancy. A Server may
 also select Default, Style 1, or Style 2 front-panel artwork independently of

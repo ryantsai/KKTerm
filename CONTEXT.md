@@ -243,7 +243,7 @@ One visual device occupying a contiguous U span on the Front or Rear mounting fa
 _Avoid_: slot, node, host card
 
 **Rack Device Type**:
-The device kind used to render behavior and faceplate visuals, such as server, storage, switch, router, firewall, PDU, UPS, KVM, patch panel, equipment, or general. Type is presentation/inventory metadata, not a Connection type. Connections are associated separately through Rack Device bindings.
+The device kind used to render behavior and faceplate visuals, such as server, storage, switch, router, firewall, PDU, UPS, KVM, patch panel, cable management, equipment, or general. Type is presentation/inventory metadata, not a Connection type. Connections are associated separately through Rack Device bindings.
 _Avoid_: connection type, transport, session kind
 
 **Rack Device Properties**:

@@ -59,7 +59,9 @@ function render(value: RackDeviceInventory, disabled = false, sections: { specs?
 
 test("every real device type keeps a service history; computer-like types also document specifications", () => {
   const specKinds: RackItemKind[] = ["server", "storage", "connection", "genericDevice"];
-  const maintenanceOnly: RackItemKind[] = ["switch", "router", "firewall", "pdu", "ups", "kvm", "patchPanel"];
+  const maintenanceOnly: RackItemKind[] = [
+    "switch", "router", "firewall", "pdu", "ups", "kvm", "patchPanel", "cableManagement",
+  ];
   for (const kind of specKinds) assert.deepEqual(rackInventorySections(kind, {}), { specs: true, maintenance: true }, kind);
   for (const kind of maintenanceOnly) assert.deepEqual(rackInventorySections(kind, {}), { specs: false, maintenance: true }, kind);
   assert.deepEqual(rackInventorySections("kuaiguai", {}), { specs: false, maintenance: false });

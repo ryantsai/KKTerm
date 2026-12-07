@@ -354,6 +354,7 @@ pub enum RackItemKind {
     Switch,
     Pdu,
     PatchPanel,
+    CableManagement,
     // Legacy persisted kinds: no longer offered by Rack Device pickers.
     Blank,
     Label,
@@ -374,6 +375,7 @@ impl RackItemKind {
             RackItemKind::Switch => "switch",
             RackItemKind::Pdu => "pdu",
             RackItemKind::PatchPanel => "patchPanel",
+            RackItemKind::CableManagement => "cableManagement",
             RackItemKind::Blank => "blank",
             RackItemKind::Label => "label",
             RackItemKind::Server => "server",
@@ -393,6 +395,7 @@ impl RackItemKind {
             "switch" => Some(RackItemKind::Switch),
             "pdu" => Some(RackItemKind::Pdu),
             "patchPanel" => Some(RackItemKind::PatchPanel),
+            "cableManagement" => Some(RackItemKind::CableManagement),
             "blank" => Some(RackItemKind::Blank),
             "label" => Some(RackItemKind::Label),
             "server" => Some(RackItemKind::Server),
@@ -447,6 +450,17 @@ mod rack_item_kind_tests {
             );
         }
         assert_eq!(RackItemKind::GenericDevice.as_db_str(), "genericDevice");
+    }
+
+    #[test]
+    fn cable_management_round_trips_through_db_and_serde() {
+        let kind = RackItemKind::CableManagement;
+        assert_eq!(kind.as_db_str(), "cableManagement");
+        assert_eq!(RackItemKind::from_db_str("cableManagement"), Some(kind));
+        assert_eq!(
+            serde_json::to_value(kind).unwrap(),
+            serde_json::json!("cableManagement")
+        );
     }
 }
 

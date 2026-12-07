@@ -587,7 +587,10 @@ fn normalize_item_metadata(kind: RackItemKind, metadata: RackItemMetadata) -> Ra
     let mut metadata = normalize_metadata(metadata);
     if !matches!(
         kind,
-        RackItemKind::Switch | RackItemKind::Router | RackItemKind::GenericDevice
+        RackItemKind::Switch
+            | RackItemKind::Router
+            | RackItemKind::Firewall
+            | RackItemKind::GenericDevice
     ) {
         metadata.width_fraction = None;
         metadata.slot = None;
@@ -2537,6 +2540,49 @@ mod tests {
                 .count(),
             2
         );
+    }
+
+    #[test]
+    fn half_width_firewalls_share_one_rack_unit() {
+        let conn = open_test_db();
+        create_rack(&conn, "r1", "f1", "A12", "Room B", "", None, 42, 1000, None).unwrap();
+        let half = |slot: u32| RackItemMetadata {
+            width_fraction: Some("half".to_string()),
+            slot: Some(slot),
+            ..RackItemMetadata::default()
+        };
+
+        // Small desktop firewalls (e.g. a FortiGate 60F) sit two to a U row.
+        let left = place_rack_item(
+            &conn,
+            "fw-a",
+            "r1",
+            None,
+            RackItemKind::Firewall,
+            "fw-a",
+            3,
+            1,
+            half(0),
+        )
+        .unwrap();
+        assert_eq!(left.metadata.width_fraction.as_deref(), Some("half"));
+        assert_eq!(left.metadata.slot, Some(0));
+        let right = place_rack_item(
+            &conn,
+            "fw-b",
+            "r1",
+            None,
+            RackItemKind::Firewall,
+            "fw-b",
+            3,
+            1,
+            half(1),
+        )
+        .unwrap();
+        assert_eq!(right.metadata.slot, Some(1));
+
+        let stored = &list_racks(&conn, "f1").unwrap()[0].items;
+        assert!(stored.iter().all(|item| item.metadata.width_fraction.as_deref() == Some("half")));
     }
 
     #[test]

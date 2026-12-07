@@ -2,7 +2,8 @@
 // port of the "IT Ops Racks" design comp: each RackItemKind paints its own
 // skeuomorphic 1U face — server fans + drive LEDs, switch/router port blink,
 // firewall shield + throughput bars, storage disk grid, PDU outlets + load
-// meter, UPS battery cells, KVM channels, patch panel, blanking plate. Status
+// meter, UPS battery cells, KVM channels, patch panel, cable-management finger
+// duct, blanking plate. Status
 // drives the LED column and dims an offline device. Port/disk "activity" is
 // seeded from the item id so it stays stable across renders (no live polling).
 //
@@ -65,6 +66,7 @@ const KIND_ACCENT: Record<RackItemKind, string> = {
   ups: "#bf5af2",
   kvm: "#64d2ff",
   patchPanel: "#8e8e93",
+  cableManagement: "#8e8e93",
   blank: "#48484a",
   label: "#48484a",
   genericDevice: "#8e8e93",
@@ -130,6 +132,7 @@ export const RackDevice = memo(function RackDevice({
   const devAccent = accent || KIND_ACCENT[kind] || "#8e8e93";
 
   const isPanel = kind === "patchPanel";
+  const isCableManagement = kind === "cableManagement";
   const isBlankPlate = kind === "blank";
   const isLabel = kind === "label";
   const isBlank = isBlankPlate || isLabel;
@@ -203,6 +206,9 @@ export const RackDevice = memo(function RackDevice({
   const panelPorts = isPanel
     ? Array.from({ length: Math.min(ports || 24, compact ? 4 : 24) }, (_, i) => i)
     : [];
+  const cableSlots = isCableManagement
+    ? Array.from({ length: compact ? 6 : 12 }, (_, i) => i)
+    : [];
   const outlets = isPdu ? (compact ? [0, 1, 2] : [0, 1, 2, 3, 4, 5]) : [];
   const fwBars = isFirewall
     ? (compact ? [0, 1, 2, 3] : [0, 1, 2, 3, 4, 5]).map((i) => `fwb-${(i % 3) + 1}`)
@@ -234,7 +240,7 @@ export const RackDevice = memo(function RackDevice({
     : [];
 
   const hasName = !!label && !isBlankPlate;
-  const showLeds = !isBlank && !isPanel && !isKuaiguai;
+  const showLeds = !isBlank && !isPanel && !isCableManagement && !isKuaiguai;
 
   return (
     <div
@@ -504,6 +510,15 @@ export const RackDevice = memo(function RackDevice({
             <div className="rkd-panel">
               {panelPorts.map((p) => (
                 <span className="rkd-panel-port" key={p} />
+              ))}
+            </div>
+          ) : null}
+
+          {/* CABLE MANAGEMENT */}
+          {isCableManagement ? (
+            <div className="rkd-cable">
+              {cableSlots.map((s) => (
+                <span className="rkd-cable-slot" key={s} />
               ))}
             </div>
           ) : null}

@@ -171,9 +171,12 @@ test("rackItemXSpan derives the quarter-unit strip from metadata", () => {
 test("only small network and generic devices support fractional width", () => {
   assert.equal(rackItemKindSupportsFractionalWidth("switch"), true);
   assert.equal(rackItemKindSupportsFractionalWidth("router"), true);
+  // Small desktop firewalls (e.g. a FortiGate 60F) mount two to a U row.
+  assert.equal(rackItemKindSupportsFractionalWidth("firewall"), true);
   assert.equal(rackItemKindSupportsFractionalWidth("genericDevice"), true);
   assert.equal(rackItemKindSupportsFractionalWidth("server"), false);
   assert.equal(rackItemKindSupportsFractionalWidth("ups"), false);
+  assert.equal(rackItemKindSupportsFractionalWidth("cableManagement"), false);
 });
 
 test("full-width picker entries stay disabled when only a fractional gap remains", () => {

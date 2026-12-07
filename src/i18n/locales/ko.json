@@ -1913,6 +1913,7 @@
         "switch": "스위치",
         "pdu": "PDU",
         "patchPanel": "패치 패널",
+        "cableManagement": "케이블 관리",
         "blank": "빈칸",
         "label": "레이블",
         "server": "서버",

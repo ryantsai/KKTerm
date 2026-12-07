@@ -1913,6 +1913,7 @@
         "switch": "Sakelar",
         "pdu": "PDU",
         "patchPanel": "Panel patch",
+        "cableManagement": "Manajemen kabel",
         "blank": "Kosong",
         "label": "Label",
         "server": "Server",

@@ -58,6 +58,7 @@ export const RACK_ITEM_KINDS: RackItemKind[] = [
   "ups",
   "kvm",
   "patchPanel",
+  "cableManagement",
   "genericDevice",
   "kuaiguai",
 ];

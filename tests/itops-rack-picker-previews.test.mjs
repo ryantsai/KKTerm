@@ -35,6 +35,20 @@ test("Rack Device pickers merge Equipment and General into Generic Device", asyn
   assert.doesNotMatch(catalog, /"equipment"|"general"/);
 });
 
+test("Rack Device pickers offer Cable management as a passive finger duct", async () => {
+  const dialog = await read("src/modules/itops/RackItemDialog.tsx");
+  const device = await read("src/modules/itops/RackDevice.tsx");
+  const styles = await read("src/modules/itops/itops.css");
+  const catalogStart = dialog.indexOf("export const RACK_ITEM_KINDS");
+  const catalogEnd = dialog.indexOf("const STATUS_OPTIONS", catalogStart);
+  const catalog = dialog.slice(catalogStart, catalogEnd);
+
+  assert.match(catalog, /"patchPanel",\s*"cableManagement",/);
+  assert.match(device, /const showLeds = [^;]*!isCableManagement/);
+  assert.match(device, /isCableManagement \? \(\s*<div className="rkd-cable">/);
+  assert.match(styles, /\.rkd-cable-slot \{[\s\S]*?background: var\(--rkd-slot\)/);
+});
+
 test("Server Tower form factor is stored and rendered at half width", async () => {
   const dialog = await read("src/modules/itops/RackItemDialog.tsx");
   const device = await read("src/modules/itops/RackDevice.tsx");

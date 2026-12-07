@@ -1104,7 +1104,7 @@ pub fn tool_descriptors() -> Vec<Value> {
                 "type": "object",
                 "properties": {
                     "rackId": {"type": "string"},
-                    "kind": {"type": "string", "enum": ["connection", "server", "storage", "switch", "router", "firewall", "pdu", "ups", "kvm", "patchPanel", "genericDevice", "kuaiguai"]},
+                    "kind": {"type": "string", "enum": ["connection", "server", "storage", "switch", "router", "firewall", "pdu", "ups", "kvm", "patchPanel", "cableManagement", "genericDevice", "kuaiguai"]},
                     "label": {"type": "string"},
                     "startU": {"type": "integer", "minimum": 1},
                     "heightU": {"type": "integer", "minimum": 1},
@@ -1128,7 +1128,7 @@ pub fn tool_descriptors() -> Vec<Value> {
                 "type": "object",
                 "properties": {
                     "id": {"type": "string"},
-                    "kind": {"type": "string", "enum": ["connection", "server", "storage", "switch", "router", "firewall", "pdu", "ups", "kvm", "patchPanel", "genericDevice", "kuaiguai"]},
+                    "kind": {"type": "string", "enum": ["connection", "server", "storage", "switch", "router", "firewall", "pdu", "ups", "kvm", "patchPanel", "cableManagement", "genericDevice", "kuaiguai"]},
                     "label": {"type": "string"},
                     "connectionId": {"type": "string"},
                     "mountFace": {"type": "string", "enum": ["front", "rear"]},
