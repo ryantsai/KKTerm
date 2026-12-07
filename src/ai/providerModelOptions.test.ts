@@ -29,11 +29,11 @@ if (result === source) {
 }
 
 const openAiDefinition = getAiProviderDefinition("openai");
-if (openAiDefinition.defaultModel !== "gpt-5.6-luna") {
-  throw new Error(`OpenAI should default to GPT-5.6 Luna, got: ${openAiDefinition.defaultModel}`);
+if (openAiDefinition.defaultModel !== "gpt-6-luna") {
+  throw new Error(`OpenAI should default to GPT-6 Luna, got: ${openAiDefinition.defaultModel}`);
 }
 if (openAiDefinition.defaultReasoningEffort !== "high") {
-  throw new Error(`OpenAI should recommend GPT-5.6 Luna at High effort, got: ${openAiDefinition.defaultReasoningEffort}`);
+  throw new Error(`OpenAI should recommend GPT-6 Luna at High effort, got: ${openAiDefinition.defaultReasoningEffort}`);
 }
 if (defaultAiProviderSettings.model !== openAiDefinition.defaultModel) {
   throw new Error("Fresh-install and OpenAI provider defaults should stay aligned.");
@@ -45,7 +45,7 @@ if (defaultAiProviderSettings.reasoningEffort !== openAiDefinition.defaultReason
 const recommendedOpenAiModelIds = openAiDefinition.modelOptions
   .filter((model) => model.recommended)
   .map((model) => model.id);
-for (const modelId of ["gpt-6-astra", "gpt-5.6-luna", "gpt-5.6-terra", "gpt-5.6-sol"]) {
+for (const modelId of ["gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-terra", "gpt-6-luna"]) {
   if (!recommendedOpenAiModelIds.includes(modelId)) {
     throw new Error(`OpenAI curated models should include ${modelId}.`);
   }
@@ -55,39 +55,39 @@ if (recommendedOpenAiModelIds.some((modelId) => modelId.startsWith("gpt-5.5"))) 
 }
 
 const anthropicDefinition = getAiProviderDefinition("anthropic");
-if (anthropicDefinition.defaultModel !== "claude-sonnet-5") {
-  throw new Error(`Anthropic should default to Claude Sonnet 5, got: ${anthropicDefinition.defaultModel}`);
+if (anthropicDefinition.defaultModel !== "claude-sonnet-5-5") {
+  throw new Error(`Anthropic should default to Claude Sonnet 5.5, got: ${anthropicDefinition.defaultModel}`);
 }
-if (!anthropicDefinition.modelOptions.some((model) => model.id === "claude-sonnet-5" && model.recommended)) {
-  throw new Error("Anthropic curated models should recommend Claude Sonnet 5.");
+if (!anthropicDefinition.modelOptions.some((model) => model.id === "claude-sonnet-5-5" && model.recommended)) {
+  throw new Error("Anthropic curated models should recommend Claude Sonnet 5.5.");
 }
-if (!anthropicDefinition.modelOptions.some((model) => model.id === "claude-opus-5" && model.recommended)) {
-  throw new Error("Anthropic curated models should include Claude Opus 5.");
+if (!anthropicDefinition.modelOptions.some((model) => model.id === "claude-opus-5-5" && model.recommended)) {
+  throw new Error("Anthropic curated models should include Claude Opus 5.5.");
 }
-if (!anthropicDefinition.modelOptions.some((model) => model.id === "claude-fable-5" && model.recommended)) {
-  throw new Error("Anthropic curated models should include Claude Fable 5.");
+if (!anthropicDefinition.modelOptions.some((model) => model.id === "claude-fable-5-2" && model.recommended)) {
+  throw new Error("Anthropic curated models should include Claude Fable 5.2.");
 }
 
 const grokDefinition = getAiProviderDefinition("grok");
-if (grokDefinition.defaultModel !== "grok-4.6") {
-  throw new Error(`Grok should default to Grok 4.6, got: ${grokDefinition.defaultModel}`);
+if (grokDefinition.defaultModel !== "grok-4.7") {
+  throw new Error(`Grok should default to Grok 4.7, got: ${grokDefinition.defaultModel}`);
 }
-if (!grokDefinition.modelOptions.some((model) => model.id === "grok-4.6" && model.recommended)) {
-  throw new Error("Grok curated models should include Grok 4.6.");
+if (!grokDefinition.modelOptions.some((model) => model.id === "grok-4.7" && model.recommended)) {
+  throw new Error("Grok curated models should include Grok 4.7.");
 }
 
 const openRouterDefinition = getAiProviderDefinition("openrouter");
 for (const modelId of [
   "openrouter/auto",
-  "openai/gpt-6-astra",
-  "openai/gpt-5.6-luna",
-  "anthropic/claude-fable-5",
-  "anthropic/claude-opus-5",
-  "google/gemini-3.7-flash",
-  "x-ai/grok-4.6",
-  "moonshotai/kimi-k3",
-  "xiaomi/mimo-v2.5",
-  "z-ai/glm-5.2",
+  "openai/gpt-6.2-astra",
+  "openai/gpt-6-luna",
+  "anthropic/claude-fable-5.2",
+  "anthropic/claude-opus-5.5",
+  "google/gemini-4-hydrogen",
+  "x-ai/grok-4.7",
+  "moonshotai/kimi-k3.1-pro",
+  "xiaomi/mimo-v2.6-pro",
+  "z-ai/glm-5.4",
   "deepseek/deepseek-v4.1-flash",
 ]) {
   if (!openRouterDefinition.modelOptions.some((model) => model.id === modelId && model.recommended)) {
@@ -115,26 +115,26 @@ if (
 }
 
 const geminiDefinition = getAiProviderDefinition("gemini");
-if (geminiDefinition.defaultModel !== "gemini-3.7-flash") {
-  throw new Error(`Gemini should default to Gemini 3.7 Flash, got: ${geminiDefinition.defaultModel}`);
+if (geminiDefinition.defaultModel !== "gemini-3.8-flash") {
+  throw new Error(`Gemini should default to Gemini 3.8 Flash, got: ${geminiDefinition.defaultModel}`);
 }
 
 const azureDefinition = getAiProviderDefinition("azure-openai");
-if (azureDefinition.defaultModel !== "gpt-5.6-luna") {
-  throw new Error(`Azure OpenAI should default to GPT-5.6 Luna, got: ${azureDefinition.defaultModel}`);
+if (azureDefinition.defaultModel !== "gpt-6-luna") {
+  throw new Error(`Azure OpenAI should default to GPT-6 Luna, got: ${azureDefinition.defaultModel}`);
 }
 
 const zaiDefinition = getAiProviderDefinition("zai");
-if (zaiDefinition.defaultModel !== "glm-5.2") {
-  throw new Error(`Z.ai should default to GLM-5.2, got: ${zaiDefinition.defaultModel}`);
+if (zaiDefinition.defaultModel !== "glm-5.4") {
+  throw new Error(`Z.ai should default to GLM-5.4, got: ${zaiDefinition.defaultModel}`);
 }
-if (!zaiDefinition.modelOptions.some((model) => model.id === "glm-5.2" && model.recommended)) {
-  throw new Error("Z.ai curated models should recommend GLM-5.2.");
+if (!zaiDefinition.modelOptions.some((model) => model.id === "glm-5.4" && model.recommended)) {
+  throw new Error("Z.ai curated models should recommend GLM-5.4.");
 }
 
 const moonshotDefinition = getAiProviderDefinition("moonshot");
-if (moonshotDefinition.defaultModel !== "kimi-k3") {
-  throw new Error(`Moonshot AI should default to Kimi K3, got: ${moonshotDefinition.defaultModel}`);
+if (moonshotDefinition.defaultModel !== "kimi-k3.1-pro") {
+  throw new Error(`Moonshot AI should default to Kimi K3.1 Pro, got: ${moonshotDefinition.defaultModel}`);
 }
 if (!moonshotDefinition.modelOptions.some((model) => model.id === "kimi-k3" && model.recommended)) {
   throw new Error("Moonshot AI curated models should recommend Kimi K3.");
@@ -183,7 +183,7 @@ if (curatedOpenAiModels.some((model) => model.id === "unlisted-lab-model")) {
   throw new Error("Curated model list should hide refreshed non-curated models.");
 }
 
-if (!curatedOpenAiModels.some((model) => model.id === "gpt-5.6-luna")) {
+if (!curatedOpenAiModels.some((model) => model.id === "gpt-6-luna")) {
   throw new Error("Curated model list should include recommended provider defaults.");
 }
 

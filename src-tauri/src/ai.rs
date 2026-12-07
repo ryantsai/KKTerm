@@ -8270,6 +8270,7 @@ fn model_context_limit_tokens(provider_kind: &str, model: &str) -> (usize, bool)
         || model.starts_with("claude-sonnet-4-6")
         || model.starts_with("claude-sonnet-4.6")
         || model.starts_with("claude-sonnet-5")
+        || model.starts_with("claude-haiku-5")
     {
         return (1_000_000, false);
     }
@@ -8315,7 +8316,8 @@ fn model_context_limit_tokens(provider_kind: &str, model: &str) -> (usize, bool)
     if model.starts_with("deepseek") || provider == "deepseek" {
         return (64_000, true);
     }
-    if model.starts_with("grok-4.6") || model.starts_with("grok-4.5") {
+    if model.starts_with("grok-4.7") || model.starts_with("grok-4.6") || model.starts_with("grok-4.5")
+    {
         return (500_000, false);
     }
     if model.starts_with("grok-") || provider == "grok" {
@@ -8334,7 +8336,10 @@ fn model_context_limit_tokens(provider_kind: &str, model: &str) -> (usize, bool)
     if model.starts_with("kimi-") || provider == "moonshot" {
         return (256_000, false);
     }
-    if matches!(model, "qwen3.8-max" | "qwen3.8-flash") {
+    if matches!(model, "qwen3.8-max" | "qwen3.8-flash")
+        || model.starts_with("qwen3.8-max-")
+        || model.starts_with("qwen4")
+    {
         return (1_000_000, false);
     }
     if model.starts_with("mimo-v2.5") {
@@ -8349,7 +8354,7 @@ fn model_context_limit_tokens(provider_kind: &str, model: &str) -> (usize, bool)
     }
     if matches!(
         model,
-        "longcat-2.5" | "step-5" | "minimax-m4" | "minimax-m3.1-flash"
+        "longcat-2.5" | "step-5" | "minimax-m4" | "minimax-m3.1-flash" | "mistral-large-4"
     ) {
         return (1_000_000, false);
     }
@@ -9013,30 +9018,22 @@ fn supports_image_input(provider_kind: &str, model: &str) -> bool {
             | "qwen3.8-max"
             | "qwen3.8-flash"
             | "minimax-m3"
+            | "glm-5.4"
+            | "minimax-m4"
+            | "minimax-m3.1-flash"
+            | "mimo-v2.6-pro"
+            | "mimo-v2.6-flash"
+            | "hy4"
+            | "hy4-flash"
+            | "longcat-2.5"
+            | "step-5"
+            | "mistral-large-4"
     ) {
         return true;
     }
 
     if provider_kind == "deepseek" {
         return false;
-    }
-
-    // OpenCode Go models whose catalog entry lists image input.
-    if provider_kind == "opencode"
-        && matches!(
-            base_model,
-            "glm-5.4"
-                | "minimax-m4"
-                | "minimax-m3.1-flash"
-                | "mimo-v2.6-pro"
-                | "mimo-v2.6-flash"
-                | "hy4"
-                | "hy4-flash"
-                | "longcat-2.5"
-                | "step-5"
-        )
-    {
-        return true;
     }
 
     if text_only_model(&normalized_model) || text_only_model(unprefixed_model) {
@@ -9084,6 +9081,8 @@ fn image_input_model(model: &str) -> bool {
         || model.starts_with("qwen2.5-vl")
         || model.starts_with("qwen3.5")
         || model.starts_with("qwen3.6")
+        || model.starts_with("qwen3.8-max")
+        || model.starts_with("qwen4")
         || model.starts_with("kimi-vl")
         || model.starts_with("kimi-k")
         || model.contains("-vision")

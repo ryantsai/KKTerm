@@ -4734,6 +4734,36 @@ fn opencode_go_endpoint_serves_chat_and_model_list() {
 }
 
 #[test]
+fn december_2026_catalog_models_report_context_and_image_input() {
+    for (provider, model, limit) in [
+        ("openai", "gpt-6.2-astra", 1_050_000),
+        ("openai", "gpt-6.1-terra", 1_050_000),
+        ("anthropic", "claude-haiku-5-5", 1_000_000),
+        ("anthropic", "claude-sonnet-5-5", 1_000_000),
+        ("gemini", "gemini-4-hydrogen", 1_000_000),
+        ("grok", "grok-4.7", 500_000),
+        ("moonshot", "kimi-k3.1-pro", 1_000_000),
+        ("zai", "glm-5.4", 1_000_000),
+        ("openrouter", "qwen/qwen4-max", 1_000_000),
+        ("openrouter", "qwen/qwen3.8-max-0902", 1_000_000),
+        ("ollama-cloud", "mistral-large-4", 1_000_000),
+    ] {
+        assert_eq!(model_context_limit_tokens(provider, model).0, limit, "{provider}/{model}");
+        assert!(supports_image_input(provider, model), "{provider}/{model}");
+    }
+    assert_eq!(model_context_limit_tokens("gemini", "gemini-4-hydrogen").1, true);
+    for (provider, model) in [
+        ("zai", "glm-5.4"),
+        ("openrouter", "z-ai/glm-5.4"),
+        ("ollama-cloud", "minimax-m3.1-flash"),
+        ("openrouter", "tencent/hy4"),
+    ] {
+        assert!(supports_image_input(provider, model), "{provider}/{model}");
+    }
+    assert!(!supports_image_input("nvidia", "moonshotai/kimi-k3.1-pro"));
+}
+
+#[test]
 fn opencode_go_catalog_models_report_context_and_image_input() {
     for (model, limit) in [
         ("kimi-k3.1-pro", 1_000_000),
