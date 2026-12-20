@@ -1,5 +1,5 @@
 const PROMPT_WINDOW_MS = 30_000;
-const PASSWORD_PROMPT = /(?:^|[\r\n])\s*(?:\[sudo\]\s*)?password(?:\s+for\s+[^:\r\n]+)?:\s*$/iu;
+const PASSWORD_PROMPT = /(?:^|[\r\n])\s*(?:\[sudo(?:: authenticate)?\]\s*)?password(?:\s+for\s+[^:\r\n]+)?:\s*$/iu;
 
 // Tab completion and readline kill/yank/transpose/undo/chord keys rewrite the
 // remote line without echoing their text through onData.
