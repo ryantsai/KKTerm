@@ -2,14 +2,14 @@
 //! emits `rdp-canvas-event`s for the workspace canvas. Windows uses the native
 //! ActiveX path in `rdp.rs` instead; this module is compiled only off-Windows.
 //!
-//! # Pinned IronRDP connect sequence (verified against ironrdp 0.16 / ironrdp-tokio 0.9)
+//! # Pinned IronRDP connect sequence (ironrdp 0.19 / ironrdp-tokio 0.14)
 //!
 //! ## Dependencies used
-//! - `ironrdp = "0.16"` with features `["connector", "session", "graphics", "pdu", "input"]`
-//! - `ironrdp-tokio = "0.9"` (re-exports all of `ironrdp_async` via `pub use ironrdp_async::*`)
+//! - `ironrdp = "0.19"` with features `["connector", "session", "graphics", "pdu", "input"]`
+//! - `ironrdp-tokio = "0.14"` (re-exports all of `ironrdp_async` via `pub use ironrdp_async::*`)
 //! - `tokio-rustls = "0.26"` (for TLS upgrade — we implement the upgrade directly, no ironrdp-tls)
 //! - `tokio-native-tls = "0.3"` (legacy TLS fallback for old Windows hosts; see `RdpTlsStream`)
-//! - `sspi = "0.21"` (for CredSSP/NTLM)
+//! - `sspi = "0.24"` (transitive via ironrdp-connector; for CredSSP/NTLM)
 //!
 //! ## Key types
 //! ```text
@@ -336,6 +336,12 @@ impl RdpClientSessionManager {
             ),
         );
 
+        // NOTE: keep the connect sequence on `block_on`, do not spawn it.
+        // Since ironrdp-async 0.14 (Devolutions/IronRDP#2899) the
+        // `connect_finalize` future is not `Send`, so spawning `rdp_connect`
+        // on this multi-thread runtime would not compile. `block_on` has no
+        // `Send` bound, and the spawned session event loop below does not
+        // contain `connect_finalize`.
         let (connection_result, framed) = match self.runtime.block_on(rdp_connect(
             app.clone(),
             session_id.clone(),
@@ -1029,7 +1035,7 @@ impl RdpdrBackend for ContainedNixRdpdrBackend {
         &mut self,
         request: DeviceControlRequest<ScardIoCtlCode>,
         call: ScardCall,
-    ) -> ironrdp::pdu::PduResult<()> {
+    ) -> ironrdp::pdu::PduResult<Vec<ironrdp::svc::SvcMessage>> {
         self.inner.handle_scard_call(request, call)
     }
 
@@ -1139,7 +1145,7 @@ impl RdpdrBackend for MultiRootNixRdpdrBackend {
         &mut self,
         request: DeviceControlRequest<ScardIoCtlCode>,
         call: ScardCall,
-    ) -> ironrdp::pdu::PduResult<()> {
+    ) -> ironrdp::pdu::PduResult<Vec<ironrdp::svc::SvcMessage>> {
         self.drive_mut(request.header.device_id)?
             .handle_scard_call(request, call)
     }
@@ -1189,6 +1195,15 @@ fn rdp_drive_request_device_id(request: &ServerDriveIoRequest) -> u32 {
             request.device_io_request.device_id
         }
         ServerDriveIoRequest::ServerDriveLockControlRequest(request) => {
+            request.device_io_request.device_id
+        }
+        ServerDriveIoRequest::DeviceFlushBuffersRequest(request) => {
+            request.device_io_request.device_id
+        }
+        ServerDriveIoRequest::ServerDriveQuerySecurityRequest(request) => {
+            request.device_io_request.device_id
+        }
+        ServerDriveIoRequest::ServerDriveSetSecurityRequest(request) => {
             request.device_io_request.device_id
         }
     }
@@ -1381,15 +1396,22 @@ async fn rdp_connect_attempt<R: tauri::Runtime>(
             password: password.to_string(),
         },
         domain: domain.map(str::to_string),
-        administrative_session,
         enable_tls: false,
         enable_credssp: true,
+        enable_standard_rdp_security: false,
         desktop_size: DesktopSize { width, height },
+        monitor_layout: None,
         desktop_scale_factor: 0,
-        keyboard_type: KeyboardType::IbmEnhanced,
+        desktop_physical_size: None,
+        desktop_orientation: None,
+        device_scale_factor: None,
+        monitor_extended_layout: None,
+        relative_mouse_input: false,
+        keyboard_type: KeyboardType::IBM_ENHANCED,
         keyboard_subtype: 0,
         keyboard_functional_keys_count: 12,
         keyboard_layout: 0x0409, // en-US
+        connection_type: ironrdp::pdu::gcc::ConnectionType::Lan,
         ime_file_name: String::new(),
         enable_server_pointer: true,
         pointer_software_rendering: false,
@@ -1402,14 +1424,25 @@ async fn rdp_connect_attempt<R: tauri::Runtime>(
         compression_type: None,
         performance_flags: ironrdp::pdu::rdp::client_info::PerformanceFlags::default(),
         autologon: false,
+        // Deprecated in connector 0.13+ in favor of `audio_playback_mode`;
+        // keep both explicit (false / None) to preserve current behavior.
+        #[allow(deprecated)]
         enable_audio_playback: false,
+        enable_audio_capture: false,
+        redirect_multiple_audio_devices: false,
+        audio_playback_mode: None,
         timezone_info: ironrdp::pdu::rdp::client_info::TimezoneInfo::default(),
+        dynamic_time_zone: None,
         license_cache: None,
         multitransport_flags: None,
         alternate_shell: String::new(),
         work_dir: String::new(),
+        remote_application_mode: false,
+        rail_support_level: ironrdp::pdu::rdp::capability_sets::RailSupportLevel::empty(),
         dig_product_id: String::new(),
         request_data: None,
+        support_dyn_vc_gfx_protocol: false,
+        rdp_version: ironrdp::pdu::gcc::RdpVersion::V5_PLUS,
     };
 
     // Step 3: Create connector + begin
@@ -1437,6 +1470,20 @@ async fn rdp_connect_attempt<R: tauri::Runtime>(
         }),
     );
     let mut connector = ClientConnector::new(config, client_addr);
+    if administrative_session {
+        // Administrative (console) session, mstsc /admin style: upstream
+        // connector has no `administrative_session` Config field; since
+        // connector 0.11 the Client Cluster Data block is supplied through
+        // this builder instead (session id 0). V4 matches the behavior of
+        // the previously vendored connector.
+        use ironrdp::pdu::gcc::{ClientClusterData, RedirectionFlags, RedirectionVersion};
+        connector = connector.with_cluster_data(ClientClusterData {
+            flags: RedirectionFlags::REDIRECTION_SUPPORTED
+                | RedirectionFlags::REDIRECTED_SESSION_FIELD_VALID,
+            redirection_version: RedirectionVersion::V4,
+            redirected_session_id: 0,
+        });
+    }
     connector.attach_static_channel(CliprdrClient::new(Box::new(CanvasCliprdrBackend::new(
         app.clone(),
         session_id.to_string(),
@@ -1533,7 +1580,29 @@ async fn rdp_connect_attempt<R: tauri::Runtime>(
     )
     .await
     {
-        Ok(connection_result) => connection_result,
+        Ok(ironrdp::connector::ConnectionOutcome::Connected(connection_result)) => {
+            connection_result
+        }
+        Ok(ironrdp::connector::ConnectionOutcome::Redirected(redirection)) => {
+            // Server Redirection (e.g. session broker / load balancing).
+            // Following the redirection automatically is a separate feature;
+            // for now surface a clear error instead of a generic failure.
+            // Do not log the full PDU: it may carry a password cookie.
+            rdp_debug(
+                "ironrdp.connect_finalize.redirected",
+                &json!({
+                    "sessionId": session_id,
+                    "host": host,
+                    "port": port,
+                    "redirectedSessionId": redirection.session_id,
+                }),
+            );
+            return Err(ConnectAttemptError::Other(format!(
+                "RDP server redirected the connection (session id {}); \
+                 automatic redirection is not supported yet, connect to the target host directly",
+                redirection.session_id
+            )));
+        }
         Err(error) => {
             let error = error_chain(&error);
             rdp_debug(
@@ -1750,7 +1819,17 @@ fn spawn_rdp_event_loop(
             width,
             height,
         );
-        let mut active_stage = ironrdp::session::ActiveStage::new(connection_result);
+        let mut active_stage = ironrdp::session::ActiveStageBuilder {
+            static_channels: connection_result.static_channels,
+            user_channel_id: connection_result.user_channel_id,
+            io_channel_id: connection_result.io_channel_id,
+            message_channel_id: connection_result.message_channel_id,
+            share_id: connection_result.share_id,
+            compression_type: connection_result.compression_type,
+            enable_server_pointer: connection_result.enable_server_pointer,
+            pointer_software_rendering: connection_result.pointer_software_rendering,
+        }
+        .build();
         let mut input_db = ironrdp::input::Database::new();
         let mut last_button_mask: u8 = 0;
 
@@ -1813,7 +1892,12 @@ fn spawn_rdp_event_loop(
                 pdu = framed.read_pdu() => {
                     match pdu {
                         Ok((action, payload)) => {
-                            let outputs = match active_stage.process(&mut image, action, &payload) {
+                            let outputs = match active_stage.process(
+                                &mut image,
+                                action,
+                                &payload,
+                                framed.last_read_at(),
+                            ) {
                                 Ok(outputs) => outputs,
                                 Err(e) => {
                                     eprintln!("[rdp {session_id}] active_stage.process error: {e}");
@@ -1888,6 +1972,31 @@ fn spawn_rdp_event_loop(
                                         );
                                         should_break = true;
                                         break;
+                                    }
+                                    ActiveStageOutput::ServerRedirection(redirection) => {
+                                        // Mid-session redirection is not followed
+                                        // yet; log it (session id only, the PDU
+                                        // may carry a password cookie).
+                                        eprintln!(
+                                            "[rdp {session_id}] server redirection received (session id {}), not followed",
+                                            redirection.session_id
+                                        );
+                                        rdp_debug(
+                                            "ironrdp.server_redirection",
+                                            &json!({
+                                                "sessionId": session_id,
+                                                "redirectedSessionId": redirection.session_id,
+                                            }),
+                                        );
+                                    }
+                                    ActiveStageOutput::AutoReconnectCookie(cookie) => {
+                                        rdp_debug(
+                                            "ironrdp.auto_reconnect_cookie",
+                                            &json!({
+                                                "sessionId": session_id,
+                                                "logonId": cookie.logon_id,
+                                            }),
+                                        );
                                     }
                                     _ => {}
                                 }

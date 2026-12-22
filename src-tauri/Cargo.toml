@@ -59,7 +59,9 @@ ttf-parser = "0.25"
 portable-pty = "0.9.0"
 keyring-core = "1.1.0"
 # Exact pin keeps the SSH transport and its RustCrypto line reproducible.
-russh = { version = "=0.65.1", default-features = false, features = ["des", "flate2", "ring", "rsa"] }
+# 0.65.2 (not 0.65.1): 0.65.1 pins pkcs1 =0.8.0-rc.4, which cannot resolve
+# against ironrdp-pdu 0.12's pkcs1 ^0.8 (stable) requirement.
+russh = { version = "=0.65.2", default-features = false, features = ["des", "flate2", "ring", "rsa"] }
 russh-sftp = "4.0.0"
 suppaftp = { version = "13.0.0", default-features = false, features = ["tokio", "tokio-async-native-tls", "deprecated"] }
 async-native-tls = { version = "0.6", default-features = false, features = ["runtime-tokio"] }
@@ -193,11 +195,11 @@ battery = { package = "starship-battery", version = "0.11" }
 # The umbrella crate pins a mutually-compatible sub-crate set.
 # ironrdp-tokio re-exports all of ironrdp-async (connect_begin, connect_finalize,
 # mark_as_upgraded, NetworkClient) via `pub use ironrdp_async::*`, so no separate
-# ironrdp-async dep is needed. The umbrella `input` feature re-exports ironrdp-input v0.6,
+# ironrdp-async dep is needed. The umbrella `input` feature re-exports ironrdp-input,
 # so no separate ironrdp-input dep is needed either.
-ironrdp = { version = "0.16", features = ["connector", "session", "graphics", "pdu", "input", "cliprdr", "rdpdr", "rdpsnd", "svc"] }
-ironrdp-rdpdr-native = "0.6"
-ironrdp-tokio = "0.9"
+ironrdp = { version = "0.19", features = ["connector", "session", "graphics", "pdu", "input", "cliprdr", "rdpdr", "rdpsnd", "svc"] }
+ironrdp-rdpdr-native = "0.10"
+ironrdp-tokio = "0.14"
 tokio-rustls = "0.26"
 # Legacy TLS fallback for the RDP upgrade (issue #344): rustls only speaks
 # TLS 1.2/1.3 with ECDHE+AEAD suites, which old Windows Schannel configs
@@ -216,9 +218,8 @@ x509-cert = "0.3"
 # Cross-platform screen/window capture engine (see the Windows entry above for
 # the `wgc`-enabled counterpart). `image` feature exposes capture_image().
 xcap = { version = "0.9", default-features = false, features = ["image"] }
-# NOTE: sspi = "0.21" (needed for CredSSP/NTLM) is a transitive dep of ironrdp-connector.
+# NOTE: sspi = "0.24" (needed for CredSSP/NTLM) is a transitive dep of ironrdp-connector.
 # It is omitted here as a direct dep because ironrdp-connector already pulls it in.
-# To add direct sspi usage in Task 4: sspi = { version = "0.21", default-features = false }
 
 [target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
 # App Launcher: real themed icons on Linux/BSD. The GLib/GIO/gdk-pixbuf bindings
@@ -245,20 +246,6 @@ opt-level = "s"
 
 [profile.dev]
 opt-level = 1
-
-[patch.crates-io]
-# Temporary downstream application of Devolutions/IronRDP#1363 so russh 0.65.1
-# and the macOS/Linux IronRDP client share one RustCrypto/Dalek line. IronRDP
-# 0.17 still pins picky 7.0.0-rc.25, whose prerelease crypto dependencies
-# conflict with KKTerm's stable aes-gcm 0.11 dependency. Remove these patches
-# once IronRDP publishes its connector against the aligned picky/sspi releases.
-picky = { path = "vendor/picky-rs-russh-061/picky" }
-picky-asn1 = { path = "vendor/picky-rs-russh-061/picky-asn1" }
-picky-asn1-der = { path = "vendor/picky-rs-russh-061/picky-asn1-der" }
-picky-asn1-x509 = { path = "vendor/picky-rs-russh-061/picky-asn1-x509" }
-picky-krb = { path = "vendor/picky-rs-russh-061/picky-krb" }
-sspi = { path = "vendor/sspi-rs-russh-061" }
-ironrdp-connector = { path = "vendor/ironrdp-russh-061/crates/ironrdp-connector" }
 
 [dev-dependencies]
 tokio = { version = "1.54.1", features = ["test-util"] }
