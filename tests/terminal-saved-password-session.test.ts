@@ -120,6 +120,17 @@ for (const lifecycle of ["new Tab", "reconnect"] as const) {
   }
 }
 
+test("sudo-rs opens the picker for a password prompt and ignores other authentication prompts", async (t) => {
+  const h = harness(t);
+  h.session.input("sudo -v\r");
+  await h.session.output("[sudo: authenticate] PIN: ");
+  assert.equal(h.pickers.length, 0);
+  await h.session.output("\r\n[sudo: authenticate] Pass");
+  assert.equal(h.pickers.length, 0);
+  await h.session.output("word: ");
+  assert.equal(h.pickers.length, 1);
+});
+
 test("tmux cursor-addressed redraws detect the prompt at the cursor after rendering", async (t) => {
   const h = harness(t);
   h.reconnect();
