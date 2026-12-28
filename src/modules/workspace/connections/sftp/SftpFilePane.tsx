@@ -18,6 +18,7 @@ import { SftpBackgroundLayer } from "./SftpBackgroundLayer";
 import { FileThumbnail, fileThumbnails } from "./FileThumbnail";
 import { formatFileSize, joinLocalPath } from "./format";
 import { writeConnectionPathsDrag } from "../connectionPathsDrag";
+import { createRenameRequestGate } from "./renameRequest";
 import type { FilePaneSide, LocalFavorite } from "./types";
 
 type SortKey = "name" | "size" | "date";
@@ -121,6 +122,7 @@ export function FilePane({
   const enableViewOptions = Boolean(onZoomChange || onBackgroundChange);
   const renameInputRef = useRef<HTMLInputElement | null>(null);
   const renameCanceledRef = useRef(false);
+  const renameRequestGateRef = useRef(createRenameRequestGate());
   const lastSelectedNameRef = useRef<string | null>(null);
   const [editingName, setEditingName] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
@@ -197,10 +199,17 @@ export function FilePane({
     if (!renameRequest || renameRequest.side !== side || isLoading) {
       return;
     }
+    // The parent never clears renameRequest and this effect re-runs on
+    // parent re-renders; consume each request once so re-runs cannot reset
+    // the draft mid-edit (see renameRequest.ts).
+    if (renameRequestGateRef.current.isHandled(renameRequest.requestId)) {
+      return;
+    }
     const requestedFile = files.find((file) => file.name === renameRequest.name);
     if (!requestedFile || !onRenameSelected) {
       return;
     }
+    renameRequestGateRef.current.markHandled(renameRequest.requestId);
     onSelectionChange?.([requestedFile.name]);
     renameCanceledRef.current = false;
     setEditingName(requestedFile.name);
