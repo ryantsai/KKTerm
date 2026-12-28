@@ -1,4 +1,8 @@
-import { isMacPlatform } from "../../../../lib/platform";
+import {
+  currentPlatform,
+  isMacPlatform,
+  type RuntimePlatform,
+} from "../../../../lib/platform";
 
 type TerminalKeyboardEvent = Pick<
   KeyboardEvent,
@@ -9,14 +13,22 @@ type TerminalKeyboardEvent = Pick<
  * xterm can finalize a composition early when a composing keydown does not use
  * the conventional keyCode 229. WebKit then fires compositionend and xterm
  * sends the same composition again. Let the composition lifecycle own all
- * composing keydowns on macOS instead of guessing which key switches the IME.
+ * composing keydowns on the WebKit platforms (macOS WKWebView and Linux
+ * WebKitGTK, where Wayland text-input delivers real keyCodes for
+ * IME-consumed keys) instead of guessing which key switches the IME.
+ * Windows WebView2/Chromium reports keyCode 229, which xterm already
+ * handles, so its behavior is unchanged.
  */
-export function shouldSuppressMacImeCompositionKey(
+export function shouldSuppressImeCompositionKey(
   event: TerminalKeyboardEvent,
   compositionActive = false,
-  isMac = isMacPlatform(),
+  platform: RuntimePlatform = currentPlatform(),
 ) {
-  return isMac && event.type === "keydown" && (compositionActive || event.isComposing);
+  return (
+    (platform === "macos" || platform === "linux") &&
+    event.type === "keydown" &&
+    (compositionActive || event.isComposing)
+  );
 }
 
 /**

@@ -43,7 +43,7 @@ import {
   appendMacImeRawKey,
   macImeRawKey,
   resolveMacImeCompositionCommit,
-  shouldSuppressMacImeCompositionKey,
+  shouldSuppressImeCompositionKey,
 } from "./imeInput";
 
 export type { TerminalNotification } from "./oscSequences";
@@ -410,7 +410,7 @@ class XtermTerminalRenderer implements TerminalRenderer, TerminalFontAtlasRefres
           }, 0);
         }
       }
-      if (shouldSuppressMacImeCompositionKey(event, this.imeCompositionActive)) {
+      if (shouldSuppressImeCompositionKey(event, this.imeCompositionActive)) {
         return false;
       }
       return handler(event);
