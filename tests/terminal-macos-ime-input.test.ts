@@ -5,7 +5,7 @@ import {
   appendMacImeRawKey,
   macImeRawKey,
   resolveMacImeCompositionCommit,
-  shouldSuppressMacImeCompositionKey,
+  shouldSuppressImeCompositionKey,
 } from "../src/modules/workspace/connections/terminal/imeInput.ts";
 
 const printableKey = (key: string) => ({
@@ -19,45 +19,83 @@ const printableKey = (key: string) => ({
 
 test("macOS composing keydowns are kept out of xterm key handling", () => {
   assert.equal(
-    shouldSuppressMacImeCompositionKey(
+    shouldSuppressImeCompositionKey(
       printableKey("n"),
       false,
-      true,
+      "macos",
     ),
     true,
   );
   assert.equal(
-    shouldSuppressMacImeCompositionKey(
+    shouldSuppressImeCompositionKey(
       { ...printableKey("n"), isComposing: false },
       true,
-      true,
+      "macos",
     ),
     true,
   );
 });
 
-test("the IME workaround leaves non-composing keys and other platforms unchanged", () => {
+test("Linux WebKitGTK composing keydowns are kept out of xterm key handling", () => {
+  // Regression (#831): on Fedora Wayland the composition was sent twice
+  // ("lsi" became "lssisi") because only macOS suppressed composing
+  // keydowns; WebKitGTK reports real keyCodes instead of Chromium's 229.
   assert.equal(
-    shouldSuppressMacImeCompositionKey(
+    shouldSuppressImeCompositionKey(
+      printableKey("s"),
+      false,
+      "linux",
+    ),
+    true,
+  );
+  assert.equal(
+    shouldSuppressImeCompositionKey(
+      { ...printableKey("s"), isComposing: false },
+      true,
+      "linux",
+    ),
+    true,
+  );
+});
+
+test("the IME workaround leaves non-composing keys and Windows unchanged", () => {
+  assert.equal(
+    shouldSuppressImeCompositionKey(
       { ...printableKey("n"), type: "keyup" },
       true,
-      true,
+      "macos",
     ),
     false,
   );
   assert.equal(
-    shouldSuppressMacImeCompositionKey(
+    shouldSuppressImeCompositionKey(
+      { ...printableKey("n"), type: "keyup" },
+      true,
+      "linux",
+    ),
+    false,
+  );
+  assert.equal(
+    shouldSuppressImeCompositionKey(
       printableKey("n"),
       true,
-      false,
+      "windows",
     ),
     false,
   );
   assert.equal(
-    shouldSuppressMacImeCompositionKey(
+    shouldSuppressImeCompositionKey(
       { ...printableKey("n"), isComposing: false },
       false,
-      true,
+      "macos",
+    ),
+    false,
+  );
+  assert.equal(
+    shouldSuppressImeCompositionKey(
+      { ...printableKey("n"), isComposing: false },
+      false,
+      "linux",
     ),
     false,
   );
