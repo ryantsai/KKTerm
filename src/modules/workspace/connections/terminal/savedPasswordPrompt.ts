@@ -1,5 +1,8 @@
 const PROMPT_WINDOW_MS = 30_000;
-const PASSWORD_PROMPT = /(?:^|[\r\n])\s*(?:\[sudo\]\s*)?password(?:\s+for\s+[^:\r\n]+)?:\s*$/iu;
+// Traditional sudo: "[sudo] password for user:"; sudo-rs (Ubuntu 25.10+
+// default): "[sudo: authenticate] Password:". Keep the bracket suffix exact
+// so other PAM prompts (PIN, verification code) never trigger the picker.
+const PASSWORD_PROMPT = /(?:^|[\r\n])\s*(?:\[sudo(?:: authenticate)?\]\s*)?password(?:\s+for\s+[^:\r\n]+)?:\s*$/iu;
 
 // Tab completion and readline kill/yank/transpose/undo/chord keys rewrite the
 // remote line without echoing their text through onData.
