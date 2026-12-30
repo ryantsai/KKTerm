@@ -40,6 +40,33 @@ test("saved password offer requires a user-entered sudo or su command and a subs
   assert.equal(detector.observeOutput("Password:", 30_301), false, "expired commands cannot unlock a later prompt");
 });
 
+test("saved password offer recognizes the sudo-rs authenticate prompt", () => {
+  const detector = new SavedPasswordPromptDetector();
+  detector.observeInput("sudo -v\r", 100);
+  assert.equal(detector.observeOutput("[sudo: authenticate] Password: ", 101), true);
+  detector.reset();
+  detector.observeInput("sudo -v\r", 200);
+  assert.equal(detector.observeOutput("[sudo: authenti", 201), false);
+  assert.equal(detector.observeOutput("cate] Pass", 202), false);
+  assert.equal(detector.observeOutput("word: ", 203), true, "split chunks still match once complete");
+  detector.reset();
+  detector.observeInput("sudo -v\r", 300);
+  assert.equal(
+    detector.observeOutput("", 301, "[sudo: authenticate] Password: "),
+    true,
+    "rendered cursor line matches for tmux redraws",
+  );
+});
+
+test("saved password offer ignores PIN and other non-password PAM prompts", () => {
+  const detector = new SavedPasswordPromptDetector();
+  detector.observeInput("sudo -v\r", 100);
+  assert.equal(detector.observeOutput("PIN: ", 101), false);
+  assert.equal(detector.observeOutput("\r\n[sudo: authenticate] PIN: ", 102), false);
+  assert.equal(detector.observeOutput("\r\nVerification code: ", 103), false);
+  assert.equal(detector.observeOutput("\r\n[sudo: authenticate] Password: ", 104), true);
+});
+
 test("picker includes only terminal Connections with stored passwords and searches names and hosts", () => {
   const tree = {
     connections: [
